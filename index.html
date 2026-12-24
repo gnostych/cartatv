@@ -1,0 +1,1916 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <link rel="manifest" href="./manifest.json" />
+  <meta name="theme-color" content="#f59e0b" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="apple-mobile-web-app-title" content="CartaTV" />
+  <title>CartaTV — Control Móvil & Smart TV para Negocios</title>
+  <script src="https://cdn.tailwindcss.com/3.4.17"></script>
+  <script src="https://unpkg.com/lucide@0.460.0/dist/umd/lucide.min.js"></script>
+  <style>
+    @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap');
+
+    :root {
+      color-scheme: dark;
+    }
+
+    * {
+      box-sizing: border-box;
+    }
+
+    body {
+      font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+      background: #090b10;
+      color: #f3f4f6;
+      margin: 0;
+      overflow-x: hidden;
+    }
+
+    /* Custom subtle scrollbars */
+    ::-webkit-scrollbar {
+      width: 6px;
+      height: 6px;
+    }
+    ::-webkit-scrollbar-track {
+      background: rgba(255, 255, 255, 0.03);
+    }
+    ::-webkit-scrollbar-thumb {
+      background: rgba(255, 255, 255, 0.16);
+      border-radius: 9999px;
+    }
+    ::-webkit-scrollbar-thumb:hover {
+      background: rgba(255, 255, 255, 0.28);
+    }
+
+    /* TV Ken Burns / smooth fade */
+    @keyframes tvFadeIn {
+      0% { opacity: 0; transform: scale(1.02); }
+      100% { opacity: 1; transform: scale(1); }
+    }
+    .tv-animate-in {
+      animation: tvFadeIn 0.65s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+    }
+
+    @keyframes slowFloat {
+      0%, 100% { transform: translateY(0px) rotate(0deg); }
+      50% { transform: translateY(-8px) rotate(1.5deg); }
+    }
+    .float-art {
+      animation: slowFloat 6s ease-in-out infinite;
+    }
+
+    @keyframes eqBar {
+      0%, 100% { height: 22%; }
+      50% { height: 95%; }
+    }
+    .eq-playing span:nth-child(1) { animation: eqBar 0.75s ease-in-out infinite; }
+    .eq-playing span:nth-child(2) { animation: eqBar 0.55s ease-in-out infinite 0.12s; }
+    .eq-playing span:nth-child(3) { animation: eqBar 0.85s ease-in-out infinite 0.25s; }
+    .eq-playing span:nth-child(4) { animation: eqBar 0.62s ease-in-out infinite 0.08s; }
+
+    /* Smartphone mockup frame on desktop split view */
+    .phone-frame {
+      border-radius: 36px;
+      border: 8px solid #1e2433;
+      box-shadow: 0 25px 60px -15px rgba(0, 0, 0, 0.75), 0 0 0 1px rgba(255, 255, 255, 0.08);
+      background: #0d111a;
+      overflow: hidden;
+    }
+
+    .tv-frame {
+      border-radius: 18px;
+      border: 6px solid #1a202c;
+      box-shadow: 0 24px 70px -18px rgba(0, 0, 0, 0.85), 0 0 0 1px rgba(255, 255, 255, 0.09);
+      background: #05070a;
+      overflow: hidden;
+    }
+
+    /* Range input styling */
+    input[type="range"] {
+      accent-color: #f59e0b;
+    }
+
+    /* Glass cards */
+    .glass {
+      background: rgba(255, 255, 255, 0.04);
+      border: 1px solid rgba(255, 255, 255, 0.08);
+    }
+
+    .glass-strong {
+      background: rgba(15, 20, 30, 0.82);
+      backdrop-filter: blur(16px);
+      -webkit-backdrop-filter: blur(16px);
+      border: 1px solid rgba(255, 255, 255, 0.1);
+    }
+
+    .toast-enter {
+      animation: toastSlide 0.28s ease-out forwards;
+    }
+    @keyframes toastSlide {
+      from { opacity: 0; transform: translateY(14px) scale(0.96); }
+      to { opacity: 1; transform: translateY(0) scale(1); }
+    }
+  </style>
+</head>
+<body class="min-h-screen flex flex-col">
+
+  <!-- TOP NAVIGATION BAR -->
+  <header class="sticky top-0 z-40 glass-strong border-b border-white/10">
+    <div class="max-w-[1440px] mx-auto px-3 sm:px-5 h-14 flex items-center justify-between gap-2">
+      <!-- Brand -->
+      <div class="flex items-center gap-2.5 min-w-0">
+        <div class="w-8 h-8 rounded-xl bg-gradient-to-br from-amber-400 to-orange-600 flex items-center justify-center shadow-lg shadow-orange-500/20 shrink-0">
+          <i data-lucide="tv" class="w-4 h-4 text-slate-950"></i>
+        </div>
+        <div class="leading-tight truncate">
+          <div class="font-bold text-sm sm:text-base tracking-tight text-white flex items-center gap-1.5">
+            CartaTV
+            <span class="hidden sm:inline-block text-[10px] font-semibold uppercase tracking-wider px-1.5 py-0.5 rounded bg-emerald-500/15 text-emerald-400 border border-emerald-500/25">En línea</span>
+          </div>
+          <p id="header-business-name" class="text-[11px] text-slate-400 truncate">Bistró Miraflores</p>
+        </div>
+      </div>
+
+      <!-- Mode Switcher (Mobile App / Split View / Full Smart TV) -->
+      <nav class="flex items-center bg-white/5 p-1 rounded-xl border border-white/10 shrink-0" aria-label="Modo de visualización">
+        <button id="mode-split" type="button" class="hidden lg:flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold transition-all whitespace-nowrap">
+          <i data-lucide="columns-2" class="w-3.5 h-3.5"></i>
+          <span>Celular + TV</span>
+        </button>
+        <button id="mode-mobile" type="button" class="flex items-center gap-1.5 px-2.5 sm:px-3 py-1.5 rounded-lg text-xs font-semibold transition-all whitespace-nowrap">
+          <i data-lucide="smartphone" class="w-3.5 h-3.5"></i>
+          <span>App Móvil</span>
+        </button>
+        <button id="mode-tv" type="button" class="flex items-center gap-1.5 px-2.5 sm:px-3 py-1.5 rounded-lg text-xs font-semibold transition-all whitespace-nowrap">
+          <i data-lucide="monitor-play" class="w-3.5 h-3.5"></i>
+          <span>Modo Smart TV</span>
+        </button>
+      </nav>
+
+      <!-- Right quick status -->
+      <div class="hidden md:flex items-center gap-2 shrink-0">
+        <button id="header-audio-btn" type="button" class="flex items-center gap-2 px-2.5 py-1.5 rounded-lg glass hover:bg-white/10 transition text-xs font-medium text-slate-200">
+          <div id="header-eq" class="flex items-end gap-[2px] h-3.5 w-3.5">
+            <span class="w-[2px] h-1 bg-amber-400 rounded-full"></span>
+            <span class="w-[2px] h-2 bg-amber-400 rounded-full"></span>
+            <span class="w-[2px] h-1.5 bg-amber-400 rounded-full"></span>
+            <span class="w-[2px] h-1 bg-amber-400 rounded-full"></span>
+          </div>
+          <span id="header-audio-label" class="max-w-[110px] truncate">Música pausada</span>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <!-- MAIN WORKSPACE -->
+  <main id="app-main" class="flex-1 w-full max-w-[1440px] mx-auto p-3 sm:p-5 flex flex-col">
+
+    <!-- SPLIT / MOBILE VIEW WRAPPER -->
+    <div id="workspace-grid" class="grid grid-cols-1 lg:grid-cols-[410px_1fr] gap-5 flex-1 items-start">
+
+      <!-- ============================================================ -->
+      <!-- MOBILE CONTROL APP                                           -->
+      <!-- ============================================================ -->
+      <section id="mobile-panel" class="w-full mx-auto max-w-[460px] lg:max-w-none flex flex-col">
+        <div id="mobile-shell" class="phone-frame flex flex-col h-[calc(100vh-110px)] min-h-[600px] max-h-[820px]">
+          <!-- Fake mobile status notch bar -->
+          <div class="px-5 pt-2.5 pb-1.5 flex items-center justify-between text-[11px] font-medium text-slate-400 bg-slate-950/70 border-b border-white/5 shrink-0">
+            <span id="mobile-clock">16:24</span>
+            <div class="w-16 h-4 rounded-full bg-slate-900 border border-white/5"></div>
+            <div class="flex items-center gap-1.5">
+              <span class="w-1.5 h-1.5 rounded-full bg-emerald-400" title="Sincronizado con TV"></span>
+              <i data-lucide="wifi" class="w-3 h-3"></i>
+            </div>
+          </div>
+
+          <!-- Active TV Selector Strip -->
+          <div class="px-4 py-2.5 bg-slate-900/60 border-b border-white/5 flex items-center justify-between gap-2 shrink-0">
+            <div class="flex items-center gap-2 min-w-0">
+              <span class="w-2 h-2 rounded-full bg-emerald-400 shrink-0 animate-pulse"></span>
+              <select id="active-tv-select" aria-label="Seleccionar pantalla Smart TV" class="bg-transparent text-xs font-semibold text-white focus:outline-none truncate cursor-pointer pr-1">
+              </select>
+            </div>
+            <button id="btn-edit-business" type="button" class="text-[11px] text-amber-400 hover:text-amber-300 font-medium whitespace-nowrap flex items-center gap-1">
+              <i data-lucide="settings-2" class="w-3 h-3"></i>
+              <span>Negocio</span>
+            </button>
+          </div>
+
+          <!-- Scrollable Mobile Content Area -->
+          <div id="mobile-content" class="flex-1 overflow-y-auto px-4 py-3.5 space-y-4">
+            <!-- Rendered dynamically based on active mobile tab -->
+          </div>
+
+          <!-- Bottom Mobile Tab Bar -->
+          <nav class="shrink-0 bg-slate-950/90 border-t border-white/10 px-2 py-2 grid grid-cols-5 gap-1" aria-label="Navegación de la app móvil">
+            <button data-tab="control" type="button" class="mobile-tab flex flex-col items-center gap-1 py-1.5 rounded-xl text-[10px] font-semibold transition">
+              <i data-lucide="sliders-horizontal" class="w-4 h-4"></i>
+              <span>Control</span>
+            </button>
+            <button data-tab="products" type="button" class="mobile-tab flex flex-col items-center gap-1 py-1.5 rounded-xl text-[10px] font-semibold transition">
+              <i data-lucide="utensils-crossed" class="w-4 h-4"></i>
+              <span>Productos</span>
+            </button>
+            <button data-tab="schedules" type="button" class="mobile-tab flex flex-col items-center gap-1 py-1.5 rounded-xl text-[10px] font-semibold transition">
+              <i data-lucide="calendar-clock" class="w-4 h-4"></i>
+              <span>Horarios</span>
+            </button>
+            <button data-tab="music" type="button" class="mobile-tab flex flex-col items-center gap-1 py-1.5 rounded-xl text-[10px] font-semibold transition">
+              <i data-lucide="music" class="w-4 h-4"></i>
+              <span>Música</span>
+            </button>
+            <button data-tab="screens" type="button" class="mobile-tab flex flex-col items-center gap-1 py-1.5 rounded-xl text-[10px] font-semibold transition">
+              <i data-lucide="cast" class="w-4 h-4"></i>
+              <span>TVs</span>
+            </button>
+          </nav>
+        </div>
+      </section>
+
+      <!-- ============================================================ -->
+      <!-- SMART TV LIVE PREVIEW (16:9)                                 -->
+      <!-- ============================================================ -->
+      <section id="tv-panel" class="w-full flex flex-col gap-3">
+        <!-- TV Toolbar Above Screen -->
+        <div id="tv-panel-header" class="flex flex-wrap items-center justify-between gap-2 px-1">
+          <div class="flex items-center gap-2 min-w-0">
+            <span class="px-2 py-0.5 rounded-full text-[10px] font-bold uppercase tracking-wider bg-amber-500/15 text-amber-400 border border-amber-500/30">
+              Vista previa Smart TV 16:9
+            </span>
+            <span id="tv-header-status" class="text-xs text-slate-400 truncate"></span>
+          </div>
+          <div class="flex items-center gap-2">
+            <button id="btn-tv-layout-cycle" type="button" class="px-2.5 py-1.5 rounded-lg glass hover:bg-white/10 text-xs font-medium text-slate-200 flex items-center gap-1.5 transition">
+              <i data-lucide="layout-template" class="w-3.5 h-3.5 text-amber-400"></i>
+              <span id="tv-layout-label">Escaparate</span>
+            </button>
+            <button id="btn-tv-fullscreen" type="button" class="px-3 py-1.5 rounded-lg bg-amber-500 hover:bg-amber-400 text-slate-950 text-xs font-bold flex items-center gap-1.5 transition shadow-lg shadow-amber-500/15">
+              <i data-lucide="maximize-2" class="w-3.5 h-3.5"></i>
+              <span>Abrir TV Completa</span>
+            </button>
+          </div>
+        </div>
+
+        <!-- THE 16:9 TV SCREEN -->
+        <div id="tv-screen-wrapper" class="tv-frame relative w-full aspect-video select-none">
+          <div id="tv-stage" class="relative w-full h-full overflow-hidden bg-slate-950">
+            <!-- Rendered dynamically -->
+          </div>
+        </div>
+
+        <!-- Quick Live Time Simulator Bar below TV -->
+        <div id="time-sim-bar" class="glass rounded-2xl p-3 sm:px-4 flex flex-col sm:flex-row sm:items-center gap-3">
+          <div class="flex items-center justify-between sm:justify-start gap-2 shrink-0">
+            <div class="flex items-center gap-1.5 text-xs font-semibold text-amber-400">
+              <i data-lucide="clock" class="w-3.5 h-3.5"></i>
+              <span>Simular hora:</span>
+            </div>
+            <span id="sim-time-readout" class="font-mono text-xs font-bold text-white bg-white/10 px-2 py-0.5 rounded-md">16:24</span>
+          </div>
+          <input id="sim-time-slider" type="range" min="0" max="1439" step="15" value="984" class="flex-1 h-1.5 cursor-pointer" aria-label="Simulador de hora del día" />
+          <div class="flex items-center gap-1.5 flex-wrap">
+            <button data-preset-min="510" type="button" class="preset-time-btn px-2 py-1 rounded-lg bg-white/5 hover:bg-white/10 border border-white/10 text-[11px] font-medium text-slate-300 transition">08:30</button>
+            <button data-preset-min="780" type="button" class="preset-time-btn px-2 py-1 rounded-lg bg-white/5 hover:bg-white/10 border border-white/10 text-[11px] font-medium text-slate-300 transition">13:00</button>
+            <button data-preset-min="1050" type="button" class="preset-time-btn px-2 py-1 rounded-lg bg-white/5 hover:bg-white/10 border border-white/10 text-[11px] font-medium text-slate-300 transition">17:30</button>
+            <button data-preset-min="1230" type="button" class="preset-time-btn px-2 py-1 rounded-lg bg-white/5 hover:bg-white/10 border border-white/10 text-[11px] font-medium text-slate-300 transition">20:30</button>
+            <button id="btn-reset-live-time" type="button" class="px-2 py-1 rounded-lg bg-emerald-500/15 hover:bg-emerald-500/25 border border-emerald-500/30 text-[11px] font-semibold text-emerald-300 transition">En vivo</button>
+          </div>
+        </div>
+      </section>
+
+    </div>
+  </main>
+
+  <!-- MODAL CONTAINER -->
+  <div id="modal-root" class="hidden fixed inset-0 z-50 bg-black/75 backdrop-blur-sm flex items-center justify-center p-4">
+    <div id="modal-card" class="w-full max-w-md bg-[#111622] border border-white/15 rounded-2xl shadow-2xl overflow-hidden max-h-[90vh] flex flex-col">
+      <!-- Dynamic modal content -->
+    </div>
+  </div>
+
+  <!-- TOAST CONTAINER -->
+  <div id="toast-root" class="fixed bottom-4 right-4 z-[60] flex flex-col gap-2 pointer-events-none"></div>
+
+  <script>
+    // =========================================================================
+    // STORAGE & DEFAULTS
+    // =========================================================================
+    const STORAGE_KEY = 'cartatv_state_v1';
+
+    const CATEGORIES = [
+      { id: 'desayuno', label: 'Desayuno & Café', color: '#f59e0b', gradient: 'from-amber-900 via-orange-950 to-slate-950', icon: 'coffee' },
+      { id: 'almuerzo', label: 'Almuerzos', color: '#ef4444', gradient: 'from-red-900 via-orange-950 to-slate-950', icon: 'utensils' },
+      { id: 'happy', label: 'Happy Hour', color: '#a855f7', gradient: 'from-purple-900 via-fuchsia-950 to-slate-950', icon: 'wine' },
+      { id: 'cena', label: 'Cenas & Pizza', color: '#f97316', gradient: 'from-orange-900 via-amber-950 to-slate-950', icon: 'flame' },
+      { id: 'postre', label: 'Postres', color: '#ec4899', gradient: 'from-pink-900 via-rose-950 to-slate-950', icon: 'cake-slice' }
+    ];
+
+    const MUSIC_MOODS = [
+      { id: 'acoustic', name: 'Café Acústico', desc: 'Acordes cálidos para la mañana', bpm: 78, freqs: [[261.63, 329.63, 392.00, 493.88], [220.00, 261.63, 329.63, 392.00], [174.61, 220.00, 261.63, 329.63], [196.00, 246.94, 293.66, 392.00]], wave: 'triangle', cutoff: 1400 },
+      { id: 'lofi', name: 'Lo-Fi Chill', desc: 'Ambiente relajado para almuerzos', bpm: 72, freqs: [[220.00, 261.63, 329.63, 392.00], [196.00, 246.94, 293.66, 349.23], [164.81, 196.00, 246.94, 293.66], [174.61, 220.00, 261.63, 349.23]], wave: 'sine', cutoff: 900 },
+      { id: 'sunset', name: 'Sunset Lounge', desc: 'Groove suave para Happy Hour', bpm: 92, freqs: [[146.83, 220.00, 261.63, 329.63], [164.81, 246.94, 293.66, 392.00], [174.61, 261.63, 329.63, 440.00], [196.00, 293.66, 349.23, 440.00]], wave: 'sawtooth', cutoff: 650 },
+      { id: 'jazz', name: 'Jazz Nocturno', desc: 'Elegante y sereno para la cena', bpm: 64, freqs: [[196.00, 246.94, 293.66, 369.99], [220.00, 261.63, 329.63, 440.00], [174.61, 220.00, 261.63, 349.23], [146.83, 196.00, 246.94, 329.63]], wave: 'sine', cutoff: 1200 }
+    ];
+
+    const LAYOUTS = [
+      { id: 'showcase', label: 'Escaparate' },
+      { id: 'grid', label: 'Menú Cuadrícula' },
+      { id: 'splitpromo', label: 'Promo Lateral' }
+    ];
+
+    function defaultState() {
+      return {
+        businessName: 'Bistró Miraflores',
+        businessTagline: 'Cocina de autor • Quito',
+        viewMode: 'split', // split | mobile | tv
+        mobileTab: 'control', // control | products | schedules | music | screens
+        activeTvId: 'tv-1',
+        useSimulatedTime: false,
+        simulatedMinutes: 984, // 16:24
+        tvPlaying: true,
+        currentSlideIndex: 0,
+        pinnedProductId: null,
+        music: {
+          playing: false,
+          muted: false,
+          volume: 0.45,
+          moodId: 'sunset',
+          autoSyncSchedule: true
+        },
+        screens: [
+          { id: 'tv-1', name: 'TV Salón Principal', code: '482-910', layout: 'showcase', active: true, resolution: '4K UHD' },
+          { id: 'tv-2', name: 'TV Terraza', code: '719-304', layout: 'grid', active: true, resolution: '1080p' },
+          { id: 'tv-3', name: 'TV Barra', code: '551-228', layout: 'splitpromo', active: true, resolution: '1080p' }
+        ],
+        schedules: [
+          { id: 'sch-1', name: 'Desayuno & Café', start: '07:00', end: '11:30', categories: ['desayuno'], moodId: 'acoustic', durationSec: 7, active: true, accent: '#f59e0b' },
+          { id: 'sch-2', name: 'Almuerzo Ejecutivo', start: '11:30', end: '16:00', categories: ['almuerzo', 'postre'], moodId: 'lofi', durationSec: 6, active: true, accent: '#ef4444' },
+          { id: 'sch-3', name: 'Happy Hour', start: '16:00', end: '19:00', categories: ['happy', 'postre'], moodId: 'sunset', durationSec: 6, active: true, accent: '#a855f7' },
+          { id: 'sch-4', name: 'Cena & Coctelería', start: '19:00', end: '23:59', categories: ['cena', 'happy', 'postre'], moodId: 'jazz', durationSec: 7, active: true, accent: '#f97316' }
+        ],
+        products: [
+          { id: 'p-1', name: 'Cappuccino Artesanal + Croissant', category: 'desayuno', price: 5.50, badge: 'Combo Mañana', desc: 'Espresso de origen lojano con leche texturizada y croissant horneado en casa.', art: 'coffee', active: true },
+          { id: 'p-2', name: 'Tostadas de Aguacate & Huevo', category: 'desayuno', price: 7.25, badge: 'Más Pedido', desc: 'Pan de masa madre, aguacate Hass, huevo pochado y semillas tostadas.', art: 'avocado', active: true },
+          { id: 'p-3', name: 'Hamburguesa Brioche de la Casa', category: 'almuerzo', price: 11.90, badge: 'Especialidad', desc: 'Carne madurada 180g, cheddar fundido, cebolla caramelizada y papas rústicas.', art: 'burger', active: true },
+          { id: 'p-4', name: 'Bowls Grill & Quinoa', category: 'almuerzo', price: 9.50, badge: 'Saludable', desc: 'Pollo a la parrilla, quinoa orgánica, vegetales asados y aderezo de cítricos.', art: 'bowl', active: true },
+          { id: 'p-5', name: 'Cóctel Maracuyá Spritz', category: 'happy', price: 6.50, badge: '2x1 Happy Hour', desc: 'Maracuyá fresca, prosecco frío, toque de romero y hielo cristalino.', art: 'cocktail', active: true },
+          { id: 'p-6', name: 'Tabla de Tapas para Compartir', category: 'happy', price: 14.00, badge: 'Ideal Grupo', desc: 'Quesos artesanales, jamón serrano, aceitunas marinadas y focaccia tibia.', art: 'tapas', active: true },
+          { id: 'p-7', name: 'Pizza Margherita al Horno', category: 'cena', price: 13.50, badge: 'Artesanal', desc: 'Masa fermentada 48h, salsa San Marzano, mozzarella fior di latte y albahaca.', art: 'pizza', active: true },
+          { id: 'p-8', name: 'Salmón Sellado a la Mantequilla', category: 'cena', price: 17.90, badge: 'Chef', desc: 'Lomo de salmón en mantequilla de hierbas con puré cremoso y espárragos.', art: 'salmon', active: true },
+          { id: 'p-9', name: 'Volcán de Chocolate Ecuatoriano', category: 'postre', price: 6.00, badge: 'Nuevo', desc: 'Cacao fino de aroma 70% con centro líquido y helado artesanal de vainilla.', art: 'dessert', active: true }
+        ]
+      };
+    }
+
+    function loadState() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        if (!raw) return defaultState();
+        const parsed = JSON.parse(raw);
+        return { ...defaultState(), ...parsed };
+      } catch (e) {
+        return defaultState();
+      }
+    }
+
+    function saveState() {
+      try {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+      } catch (e) {
+        // Ignore storage errors inside restricted environments
+      }
+    }
+
+    let state = loadState();
+    // Auto-pick mobile mode if narrow screen on first load
+    if (window.innerWidth < 1024 && state.viewMode === 'split') {
+      state.viewMode = 'mobile';
+    }
+
+    // =========================================================================
+    // CUSTOM CULINARY SVG ARTWORK (Clean, crisp, high-impact TV visuals)
+    // =========================================================================
+    function getProductArtwork(artKey, accent = '#f59e0b') {
+      const svgs = {
+        coffee: `<svg viewBox="0 0 240 240" class="w-full h-full drop-shadow-2xl" fill="none">
+          <defs>
+            <radialGradient id="g-coffee" cx="50%" cy="50%" r="55%"><stop offset="0%" stop-color="${accent}" stop-opacity="0.45"/><stop offset="100%" stop-color="${accent}" stop-opacity="0"/></radialGradient>
+          </defs>
+          <circle cx="120" cy="120" r="105" fill="url(#g-coffee)"/>
+          <ellipse cx="120" cy="182" rx="68" ry="14" fill="#0f172a" fill-opacity="0.7" stroke="${accent}" stroke-opacity="0.4" stroke-width="2"/>
+          <path d="M168 106h16a18 18 0 0 1 0 36h-16" stroke="#f8fafc" stroke-width="8" stroke-linecap="round"/>
+          <path d="M68 96h104v44c0 28-22 48-52 48s-52-20-52-48V96z" fill="#f8fafc"/>
+          <ellipse cx="120" cy="96" rx="52" ry="12" fill="#451a03"/>
+          <ellipse cx="120" cy="96" rx="40" ry="7.5" fill="#92400e"/>
+          <path d="M120 90c-7 0-12 4-12 7s5 5 12 5 12-2 12-5-5-7-12-7z" fill="#fef3c7" fill-opacity="0.85"/>
+          <path d="M98 66c0-10 8-12 8-22M120 62c0-12 8-14 8-24M142 66c0-10 8-12 8-22" stroke="${accent}" stroke-width="4" stroke-linecap="round" stroke-opacity="0.8"/>
+        </svg>`,
+        avocado: `<svg viewBox="0 0 240 240" class="w-full h-full drop-shadow-2xl" fill="none">
+          <circle cx="120" cy="120" r="92" fill="#22c55e" fill-opacity="0.16"/>
+          <circle cx="120" cy="125" r="72" fill="#f8fafc" fill-opacity="0.95"/>
+          <circle cx="120" cy="125" r="56" fill="#ecfccb"/>
+          <rect x="74" y="88" width="92" height="72" rx="18" fill="#b45309" stroke="#78350f" stroke-width="4"/>
+          <path d="M84 102c18-10 54-10 72 0v44c-18 8-54 8-72 0v-44z" fill="#84cc16"/>
+          <ellipse cx="120" cy="124" rx="22" ry="17" fill="#fffbeb"/>
+          <circle cx="120" cy="124" r="10" fill="#f59e0b"/>
+        </svg>`,
+        burger: `<svg viewBox="0 0 240 240" class="w-full h-full drop-shadow-2xl" fill="none">
+          <circle cx="120" cy="125" r="96" fill="${accent}" fill-opacity="0.18"/>
+          <path d="M52 112c0-36 30-60 68-60s68 24 68 60H52z" fill="#d97706"/>
+          <circle cx="94" cy="78" r="3" fill="#fef3c7"/><circle cx="120" cy="70" r="3" fill="#fef3c7"/><circle cx="146" cy="80" r="3" fill="#fef3c7"/><circle cx="108" cy="92" r="2.5" fill="#fef3c7"/><circle cx="136" cy="92" r="2.5" fill="#fef3c7"/>
+          <path d="M46 118c12-7 22 7 34 0s22 7 34 0 22 7 34 0 22 7 34 0 12 7 12 7v8H46v-15z" fill="#22c55e"/>
+          <path d="M50 130h140l-12 18-18-8-22 10-20-9-22 9-20-9-16 7-10-18z" fill="#facc15"/>
+          <rect x="48" y="138" width="144" height="24" rx="12" fill="#451a03"/>
+          <path d="M52 166h136v12c0 12-10 20-22 20H74c-12 0-22-8-22-20v-12z" fill="#b45309"/>
+        </svg>`,
+        bowl: `<svg viewBox="0 0 240 240" class="w-full h-full drop-shadow-2xl" fill="none">
+          <circle cx="120" cy="120" r="92" fill="#10b981" fill-opacity="0.16"/>
+          <path d="M48 118h144c0 46-32 76-72 76s-72-30-72-76z" fill="#f1f5f9"/>
+          <ellipse cx="120" cy="118" rx="72" ry="22" fill="#1e293b"/>
+          <circle cx="96" cy="112" r="20" fill="#84cc16"/>
+          <circle cx="144" cy="112" r="20" fill="#f97316"/>
+          <circle cx="120" cy="100" r="18" fill="#fef08a"/>
+          <circle cx="120" cy="118" r="16" fill="#22c55e"/>
+          <path d="M88 112c6-6 14-6 18 0" stroke="#ecfccb" stroke-width="3" stroke-linecap="round"/>
+        </svg>`,
+        cocktail: `<svg viewBox="0 0 240 240" class="w-full h-full drop-shadow-2xl" fill="none">
+          <circle cx="120" cy="118" r="95" fill="${accent}" fill-opacity="0.22"/>
+          <path d="M72 64h96l-42 74v44h28v10H86v-10h28v-44L72 64z" fill="#e2e8f0" fill-opacity="0.25" stroke="#f8fafc" stroke-width="5" stroke-linejoin="round"/>
+          <path d="M86 80h68l-34 52L86 80z" fill="url(#cockGrad)"/>
+          <defs><linearGradient id="cockGrad" x1="120" y1="80" x2="120" y2="132"><stop stop-color="#facc15"/><stop offset="1" stop-color="#ec4899"/></linearGradient></defs>
+          <circle cx="158" cy="64" r="16" fill="#fb923c" stroke="#fef3c7" stroke-width="3"/>
+          <path d="M126 78l24-34" stroke="#f8fafc" stroke-width="4" stroke-linecap="round"/>
+          <circle cx="108" cy="96" r="5" fill="#fef9c3" fill-opacity="0.7"/>
+          <circle cx="128" cy="106" r="4" fill="#fef9c3" fill-opacity="0.6"/>
+        </svg>`,
+        tapas: `<svg viewBox="0 0 240 240" class="w-full h-full drop-shadow-2xl" fill="none">
+          <circle cx="120" cy="120" r="90" fill="#a855f7" fill-opacity="0.18"/>
+          <rect x="40" y="96" width="160" height="72" rx="20" fill="#78350f" stroke="#d97706" stroke-width="4"/>
+          <path d="M62 116l40-10 12 36H62v-26z" fill="#facc15"/>
+          <circle cx="144" cy="122" r="16" fill="#ef4444" fill-opacity="0.9"/>
+          <circle cx="164" cy="140" r="12" fill="#84cc16"/>
+          <circle cx="126" cy="144" r="10" fill="#3f6212"/>
+        </svg>`,
+        pizza: `<svg viewBox="0 0 240 240" class="w-full h-full drop-shadow-2xl" fill="none">
+          <circle cx="120" cy="120" r="94" fill="#f97316" fill-opacity="0.2"/>
+          <circle cx="120" cy="120" r="76" fill="#d97706"/>
+          <circle cx="120" cy="120" r="64" fill="#dc2626"/>
+          <circle cx="96" cy="98" r="12" fill="#fef9c3"/><circle cx="144" cy="102" r="13" fill="#fef9c3"/><circle cx="118" cy="146" r="14" fill="#fef9c3"/><circle cx="148" cy="138" r="10" fill="#fef9c3"/><circle cx="90" cy="136" r="10" fill="#fef9c3"/>
+          <ellipse cx="120" cy="118" rx="9" ry="5" transform="rotate(-25 120 118)" fill="#16a34a"/>
+          <ellipse cx="102" cy="118" rx="8" ry="4" transform="rotate(35 102 118)" fill="#16a34a"/>
+          <ellipse cx="136" cy="124" rx="8" ry="4" transform="rotate(-15 136 124)" fill="#16a34a"/>
+          <path d="M120 44v152M44 120h152" stroke="#78350f" stroke-opacity="0.3" stroke-width="2"/>
+        </svg>`,
+        salmon: `<svg viewBox="0 0 240 240" class="w-full h-full drop-shadow-2xl" fill="none">
+          <circle cx="120" cy="120" r="92" fill="#fb7185" fill-opacity="0.16"/>
+          <circle cx="120" cy="124" r="74" fill="#f8fafc"/>
+          <circle cx="120" cy="124" r="60" fill="#e2e8f0"/>
+          <path d="M68 128c0-24 22-36 52-36s52 14 52 38c0 22-22 30-52 30s-52-10-52-32z" fill="#fb7185"/>
+          <path d="M90 102l18 52M118 96l16 60M146 104l10 42" stroke="#ffe4e6" stroke-width="3.5" stroke-linecap="round" stroke-opacity="0.8"/>
+          <circle cx="108" cy="148" r="10" fill="#fef08a"/>
+        </svg>`,
+        dessert: `<svg viewBox="0 0 240 240" class="w-full h-full drop-shadow-2xl" fill="none">
+          <circle cx="120" cy="120" r="92" fill="#ec4899" fill-opacity="0.2"/>
+          <ellipse cx="120" cy="176" rx="74" ry="16" fill="#f8fafc"/>
+          <path d="M78 118h84l10 56H68l10-56z" fill="#3b1d0f"/>
+          <path d="M78 118c14 14 28 24 42 24s28-10 42-24c0 0-8 46-42 46s-42-46-42-46z" fill="#5c2b14"/>
+          <circle cx="120" cy="96" r="24" fill="#fef3c7"/>
+          <path d="M104 114c6 12 10 26 16 26s10-14 16-26" fill="#7c2d12"/>
+          <circle cx="120" cy="70" r="7" fill="#ef4444"/>
+        </svg>`
+      };
+      return svgs[artKey] || svgs.burger;
+    }
+
+    // =========================================================================
+    // AMBIENT MUSIC ENGINE (Web Audio API — zero external audio files)
+    // =========================================================================
+    const audioEngine = {
+      ctx: null,
+      masterGain: null,
+      timerId: null,
+      chordIdx: 0,
+      isPlaying: false,
+
+      ensureCtx() {
+        if (!this.ctx) {
+          const AudioCtx = window.AudioContext || window.webkitAudioContext;
+          if (!AudioCtx) return false;
+          this.ctx = new AudioCtx();
+          this.masterGain = this.ctx.createGain();
+          this.masterGain.gain.value = state.music.muted ? 0 : state.music.volume * 0.28;
+          this.masterGain.connect(this.ctx.destination);
+        }
+        if (this.ctx.state === 'suspended') {
+          this.ctx.resume().catch(() => {});
+        }
+        return true;
+      },
+
+      setVolume(vol, muted) {
+        if (!this.masterGain || !this.ctx) return;
+        const target = muted ? 0 : Math.max(0, Math.min(1, vol)) * 0.28;
+        this.masterGain.gain.setTargetAtTime(target, this.ctx.currentTime, 0.08);
+      },
+
+      playChord(mood) {
+        if (!this.ensureCtx()) return;
+        const chord = mood.freqs[this.chordIdx % mood.freqs.length];
+        this.chordIdx++;
+        const beatSec = 60 / mood.bpm;
+        const dur = beatSec * 3.8;
+        const now = this.ctx.currentTime;
+
+        const filter = this.ctx.createBiquadFilter();
+        filter.type = 'lowpass';
+        filter.frequency.value = mood.cutoff;
+        filter.connect(this.masterGain);
+
+        chord.forEach((freq, i) => {
+          const osc = this.ctx.createOscillator();
+          const noteGain = this.ctx.createGain();
+          osc.type = mood.wave;
+          osc.frequency.value = freq;
+          // Gentle detune for warmth
+          osc.detune.value = (i - 1.5) * 4;
+
+          noteGain.gain.setValueAtTime(0.0001, now);
+          noteGain.gain.exponentialRampToValueAtTime(0.18 / chord.length, now + 0.65);
+          noteGain.gain.exponentialRampToValueAtTime(0.0001, now + dur);
+
+          osc.connect(noteGain);
+          noteGain.connect(filter);
+          osc.start(now + i * 0.04);
+          osc.stop(now + dur + 0.15);
+        });
+      },
+
+      start() {
+        this.stop();
+        if (!this.ensureCtx()) return;
+        const mood = getActiveMood();
+        this.isPlaying = true;
+        this.playChord(mood);
+        const intervalMs = Math.round((60 / mood.bpm) * 4 * 1000);
+        this.timerId = setInterval(() => {
+          if (!state.music.playing) {
+            this.stop();
+            return;
+          }
+          this.playChord(getActiveMood());
+        }, intervalMs);
+      },
+
+      stop() {
+        if (this.timerId) {
+          clearInterval(this.timerId);
+          this.timerId = null;
+        }
+        this.isPlaying = false;
+      },
+
+      sync() {
+        if (state.music.playing) {
+          this.start();
+          this.setVolume(state.music.volume, state.music.muted);
+        } else {
+          this.stop();
+        }
+      }
+    };
+
+    // =========================================================================
+    // HELPERS & SCHEDULE LOGIC
+    // =========================================================================
+    function minutesFromHHMM(str) {
+      const [h, m] = (str || '00:00').split(':').map(Number);
+      return (h || 0) * 60 + (m || 0);
+    }
+
+    function formatMinutes(total) {
+      const m = ((Math.round(total) % 1440) + 1440) % 1440;
+      const hh = String(Math.floor(m / 60)).padStart(2, '0');
+      const mm = String(m % 60).padStart(2, '0');
+      return `${hh}:${mm}`;
+    }
+
+    function getCurrentMinutes() {
+      if (state.useSimulatedTime) return state.simulatedMinutes;
+      const now = new Date();
+      return now.getHours() * 60 + now.getMinutes();
+    }
+
+    function getActiveSchedule() {
+      const cur = getCurrentMinutes();
+      const active = state.schedules.filter(s => s.active);
+      for (const s of active) {
+        const start = minutesFromHHMM(s.start);
+        const end = minutesFromHHMM(s.end);
+        if (start <= end) {
+          if (cur >= start && cur <= end) return s;
+        } else {
+          if (cur >= start || cur <= end) return s;
+        }
+      }
+      return active[0] || null;
+    }
+
+    function getScheduledProducts() {
+      const sch = getActiveSchedule();
+      const enabled = state.products.filter(p => p.active);
+      if (!sch || !sch.categories || sch.categories.length === 0) return enabled;
+      const matched = enabled.filter(p => sch.categories.includes(p.category));
+      return matched.length > 0 ? matched : enabled;
+    }
+
+    function getActiveMood() {
+      const sch = getActiveSchedule();
+      if (state.music.autoSyncSchedule && sch && sch.moodId) {
+        return MUSIC_MOODS.find(m => m.id === sch.moodId) || MUSIC_MOODS[0];
+      }
+      return MUSIC_MOODS.find(m => m.id === state.music.moodId) || MUSIC_MOODS[0];
+    }
+
+    function getActiveScreen() {
+      return state.screens.find(s => s.id === state.activeTvId) || state.screens[0];
+    }
+
+    function getCategory(catId) {
+      return CATEGORIES.find(c => c.id === catId) || CATEGORIES[0];
+    }
+
+    function escapeHtml(s) {
+      return String(s ?? '').replace(/[&<>"']/g, ch => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[ch]));
+    }
+
+    function showToast(msg, icon = 'check-circle-2') {
+      const root = document.getElementById('toast-root');
+      const el = document.createElement('div');
+      el.className = 'toast-enter pointer-events-auto flex items-center gap-2 px-3.5 py-2.5 rounded-xl bg-slate-900/95 border border-white/15 shadow-2xl text-xs font-medium text-white';
+      el.innerHTML = `<i data-lucide="${icon}" class="w-4 h-4 text-amber-400 shrink-0"></i><span>${escapeHtml(msg)}</span>`;
+      root.appendChild(el);
+      if (window.lucide) lucide.createIcons({ root: el });
+      setTimeout(() => {
+        el.style.opacity = '0';
+        el.style.transform = 'translateY(8px)';
+        el.style.transition = 'all 0.25s ease';
+        setTimeout(() => el.remove(), 260);
+      }, 2600);
+    }
+
+    // =========================================================================
+    // TV ROTATION TIMER
+    // =========================================================================
+    let slideTimer = null;
+    let slideProgress = 0;
+    let lastMoodId = null;
+
+    function resetSlideTimer() {
+      if (slideTimer) clearInterval(slideTimer);
+      slideTimer = setInterval(() => {
+        if (!state.tvPlaying || state.pinnedProductId) return;
+        const sch = getActiveSchedule();
+        const durationSec = Math.max(3, (sch && sch.durationSec) || 6);
+        slideProgress += (100 / (durationSec * 10));
+        if (slideProgress >= 100) {
+          slideProgress = 0;
+          const items = getScheduledProducts();
+          if (items.length > 0) {
+            state.currentSlideIndex = (state.currentSlideIndex + 1) % items.length;
+            renderTvStage();
+          }
+        } else {
+          const bar = document.getElementById('tv-slide-progress');
+          if (bar) bar.style.width = `${slideProgress}%`;
+        }
+      }, 100);
+    }
+
+    function stepSlide(delta) {
+      state.pinnedProductId = null;
+      const items = getScheduledProducts();
+      if (items.length === 0) return;
+      state.currentSlideIndex = (state.currentSlideIndex + delta + items.length) % items.length;
+      slideProgress = 0;
+      renderTvStage();
+    }
+
+    function checkAutoMoodSync() {
+      const mood = getActiveMood();
+      if (state.music.playing && lastMoodId && lastMoodId !== mood.id) {
+        audioEngine.start();
+      }
+      lastMoodId = mood.id;
+    }
+
+    // =========================================================================
+    // RENDER: HEADER & LAYOUT MODE
+    // =========================================================================
+    function renderLayoutMode() {
+      const grid = document.getElementById('workspace-grid');
+      const mobilePanel = document.getElementById('mobile-panel');
+      const tvPanel = document.getElementById('tv-panel');
+      const tvWrapper = document.getElementById('tv-screen-wrapper');
+      const tvPanelHeader = document.getElementById('tv-panel-header');
+      const timeSimBar = document.getElementById('time-sim-bar');
+      const mobileShell = document.getElementById('mobile-shell');
+
+      // Nav active styles
+      ['split', 'mobile', 'tv'].forEach(m => {
+        const btn = document.getElementById(`mode-${m}`);
+        if (!btn) return;
+        if (state.viewMode === m) {
+          btn.className = btn.className.replace(/bg-\S+|text-\S+/g, '');
+          btn.classList.add('bg-amber-500', 'text-slate-950');
+        } else {
+          btn.classList.remove('bg-amber-500', 'text-slate-950');
+          btn.classList.add('text-slate-300');
+        }
+      });
+
+      if (state.viewMode === 'split') {
+        grid.className = 'grid grid-cols-1 lg:grid-cols-[400px_1fr] gap-5 flex-1 items-start';
+        mobilePanel.classList.remove('hidden');
+        tvPanel.classList.remove('hidden');
+        tvPanelHeader.classList.remove('hidden');
+        timeSimBar.classList.remove('hidden');
+        tvWrapper.className = 'tv-frame relative w-full aspect-video select-none';
+        mobileShell.className = 'phone-frame flex flex-col h-[calc(100vh-110px)] min-h-[600px] max-h-[820px]';
+      } else if (state.viewMode === 'mobile') {
+        grid.className = 'grid grid-cols-1 flex-1 items-start';
+        mobilePanel.classList.remove('hidden');
+        tvPanel.classList.add('hidden');
+        mobileShell.className = 'phone-frame flex flex-col h-[calc(100vh-105px)] min-h-[600px] max-h-[840px]';
+      } else if (state.viewMode === 'tv') {
+        grid.className = 'grid grid-cols-1 flex-1 items-center';
+        mobilePanel.classList.add('hidden');
+        tvPanel.classList.remove('hidden');
+        tvPanelHeader.classList.remove('hidden');
+        timeSimBar.classList.remove('hidden');
+        tvWrapper.className = 'tv-frame relative w-full aspect-video max-h-[calc(100vh-185px)] mx-auto select-none';
+      }
+
+      document.getElementById('header-business-name').textContent = state.businessName;
+      updateHeaderAudio();
+    }
+
+    function updateHeaderAudio() {
+      const eq = document.getElementById('header-eq');
+      const lbl = document.getElementById('header-audio-label');
+      const mood = getActiveMood();
+      if (state.music.playing && !state.music.muted) {
+        eq.classList.add('eq-playing');
+        lbl.textContent = mood.name;
+      } else if (state.music.playing && state.music.muted) {
+        eq.classList.remove('eq-playing');
+        lbl.textContent = 'Silenciado';
+      } else {
+        eq.classList.remove('eq-playing');
+        lbl.textContent = 'Música pausada';
+      }
+    }
+
+    function updateClocks() {
+      const text = formatMinutes(getCurrentMinutes());
+      const mc = document.getElementById('mobile-clock');
+      const sr = document.getElementById('sim-time-readout');
+      const slider = document.getElementById('sim-time-slider');
+      const tvClock = document.getElementById('tv-live-clock');
+      if (mc) mc.textContent = text;
+      if (sr) sr.textContent = state.useSimulatedTime ? `${text} (Sim)` : `${text} • Vivo`;
+      if (slider && !slider.matches(':active')) slider.value = getCurrentMinutes();
+      if (tvClock) tvClock.textContent = text;
+    }
+
+    // =========================================================================
+    // RENDER: SMART TV STAGE (16:9)
+    // =========================================================================
+    function renderTvStage() {
+      const stage = document.getElementById('tv-stage');
+      if (!stage) return;
+
+      const screen = getActiveScreen();
+      const sch = getActiveSchedule();
+      const items = getScheduledProducts();
+      const mood = getActiveMood();
+      const curTime = formatMinutes(getCurrentMinutes());
+
+      const layoutObj = LAYOUTS.find(l => l.id === screen.layout) || LAYOUTS[0];
+      const layoutLbl = document.getElementById('tv-layout-label');
+      if (layoutLbl) layoutLbl.textContent = layoutObj.label;
+
+      const tvHdrStatus = document.getElementById('tv-header-status');
+      if (tvHdrStatus) {
+        tvHdrStatus.textContent = `${screen.name} • ${sch ? sch.name : 'Sin horario'} • ${items.length} productos`;
+      }
+
+      if (items.length === 0) {
+        stage.innerHTML = `
+          <div class="w-full h-full flex flex-col items-center justify-center p-8 text-center bg-gradient-to-br from-slate-900 to-slate-950">
+            <i data-lucide="tv-2" class="w-14 h-14 text-slate-600 mb-3"></i>
+            <h2 class="text-2xl font-bold text-white">No hay productos activos</h2>
+            <p class="text-slate-400 text-sm mt-1">Activa o agrega productos desde la App Móvil para proyectarlos aquí.</p>
+          </div>`;
+        if (window.lucide) lucide.createIcons({ root: stage });
+        return;
+      }
+
+      let currentProduct = state.pinnedProductId
+        ? items.find(p => p.id === state.pinnedProductId) || state.products.find(p => p.id === state.pinnedProductId)
+        : items[state.currentSlideIndex % items.length];
+      if (!currentProduct) currentProduct = items[0];
+
+      const cat = getCategory(currentProduct.category);
+      const accent = (sch && sch.accent) || cat.color;
+
+      // Top overlay chrome inside TV
+      const topBar = `
+        <div class="absolute top-0 left-0 right-0 z-20 px-4 sm:px-7 py-3 sm:py-4 flex items-center justify-between bg-gradient-to-b from-black/70 via-black/30 to-transparent">
+          <div class="flex items-center gap-2.5">
+            <div class="w-7 h-7 sm:w-9 sm:h-9 rounded-xl bg-gradient-to-br from-amber-400 to-orange-600 flex items-center justify-center text-slate-950 font-black text-xs sm:text-sm shadow-lg">
+              ${escapeHtml(state.businessName.slice(0, 2).toUpperCase())}
+            </div>
+            <div class="leading-tight">
+              <div class="text-xs sm:text-base font-extrabold text-white tracking-tight">${escapeHtml(state.businessName)}</div>
+              <div class="text-[9px] sm:text-xs text-white/75">${escapeHtml(state.businessTagline)}</div>
+            </div>
+          </div>
+
+          <div class="flex items-center gap-2 sm:gap-3">
+            ${sch ? `<div class="hidden sm:flex items-center gap-1.5 px-3 py-1 rounded-full bg-black/55 border border-white/15 text-[11px] font-semibold text-white">
+              <span class="w-2 h-2 rounded-full" style="background:${accent}"></span>
+              <span>${escapeHtml(sch.name)}</span>
+              <span class="text-white/50">(${sch.start}–${sch.end})</span>
+            </div>` : ''}
+            <div id="tv-live-clock" class="font-mono text-xs sm:text-base font-bold text-white bg-black/55 px-2.5 py-1 rounded-lg border border-white/10">${curTime}</div>
+          </div>
+        </div>
+      `;
+
+      // Bottom subtle bar inside TV
+      const bottomBar = `
+        <div class="absolute bottom-0 left-0 right-0 z-20 px-4 sm:px-7 pb-3 pt-6 flex items-center justify-between bg-gradient-to-t from-black/80 via-black/35 to-transparent">
+          <div class="flex items-center gap-2 bg-black/55 backdrop-blur-md border border-white/10 px-2.5 py-1 rounded-full text-[10px] sm:text-xs text-white/90">
+            <div class="flex items-end gap-[2px] h-3 w-3 ${state.music.playing && !state.music.muted ? 'eq-playing' : ''}">
+              <span class="w-[2px] h-1 bg-amber-400 rounded-full"></span>
+              <span class="w-[2px] h-2 bg-amber-400 rounded-full"></span>
+              <span class="w-[2px] h-1.5 bg-amber-400 rounded-full"></span>
+              <span class="w-[2px] h-1 bg-amber-400 rounded-full"></span>
+            </div>
+            <span class="font-medium">${state.music.playing ? (state.music.muted ? 'Silenciado' : escapeHtml(mood.name)) : 'Música pausada'}</span>
+          </div>
+
+          <div class="flex items-center gap-1.5">
+            ${state.pinnedProductId ? `<span class="px-2 py-0.5 rounded-full bg-amber-500 text-slate-950 font-bold text-[10px]">Fijado desde Móvil</span>` : ''}
+            <button data-tv-act="prev" type="button" class="p-1.5 rounded-lg bg-black/50 hover:bg-white/20 text-white/80 transition" title="Anterior">
+              <i data-lucide="chevron-left" class="w-3.5 h-3.5"></i>
+            </button>
+            <button data-tv-act="toggle" type="button" class="p-1.5 rounded-lg bg-black/50 hover:bg-white/20 text-white/80 transition" title="Pausar/Reanudar">
+              <i data-lucide="${state.tvPlaying ? 'pause' : 'play'}" class="w-3.5 h-3.5"></i>
+            </button>
+            <button data-tv-act="next" type="button" class="p-1.5 rounded-lg bg-black/50 hover:bg-white/20 text-white/80 transition" title="Siguiente">
+              <i data-lucide="chevron-right" class="w-3.5 h-3.5"></i>
+            </button>
+          </div>
+        </div>
+        <div class="absolute bottom-0 left-0 right-0 h-1 bg-white/10 z-30">
+          <div id="tv-slide-progress" class="h-full transition-all duration-100" style="width:${slideProgress}%; background:${accent};"></div>
+        </div>
+      `;
+
+      let bodyHtml = '';
+
+      if (screen.layout === 'grid') {
+        const gridItems = items.slice(0, 4);
+        bodyHtml = `
+          <div class="w-full h-full bg-gradient-to-br ${cat.gradient} pt-14 sm:pt-16 pb-11 px-4 sm:px-7 flex flex-col justify-center tv-animate-in">
+            <div class="grid grid-cols-2 gap-2.5 sm:gap-4 h-full max-h-[82%]">
+              ${gridItems.map(item => {
+                const ic = getCategory(item.category);
+                return `
+                  <div class="rounded-2xl bg-black/35 backdrop-blur-md border border-white/10 p-2.5 sm:p-4 flex items-center gap-2.5 sm:gap-4 overflow-hidden">
+                    <div class="w-16 h-16 sm:w-28 sm:h-28 shrink-0">
+                      ${getProductArtwork(item.art, ic.color)}
+                    </div>
+                    <div class="min-w-0 flex-1">
+                      ${item.badge ? `<span class="inline-block text-[8px] sm:text-[10px] font-bold uppercase tracking-wider px-1.5 py-0.5 rounded bg-amber-500/20 text-amber-300 border border-amber-500/30 mb-1">${escapeHtml(item.badge)}</span>` : ''}
+                      <h3 class="text-xs sm:text-lg font-extrabold text-white leading-tight truncate">${escapeHtml(item.name)}</h3>
+                      <p class="hidden sm:block text-xs text-white/70 line-clamp-2 mt-1">${escapeHtml(item.desc)}</p>
+                      <div class="text-sm sm:text-2xl font-black text-amber-400 mt-1">$${Number(item.price).toFixed(2)}</div>
+                    </div>
+                  </div>`;
+              }).join('')}
+            </div>
+          </div>
+        `;
+      } else if (screen.layout === 'splitpromo') {
+        const sideList = items.slice(0, 4);
+        bodyHtml = `
+          <div class="w-full h-full bg-gradient-to-br ${cat.gradient} grid grid-cols-12 tv-animate-in">
+            <div class="col-span-7 p-5 sm:p-8 pt-16 pb-12 flex flex-col justify-center items-start">
+              ${currentProduct.badge ? `<span class="inline-flex items-center gap-1 text-[10px] sm:text-xs font-bold uppercase tracking-wider px-2.5 py-1 rounded-full bg-amber-500 text-slate-950 mb-2 sm:mb-3">${escapeHtml(currentProduct.badge)}</span>` : ''}
+              <h2 class="text-lg sm:text-4xl font-black text-white leading-tight">${escapeHtml(currentProduct.name)}</h2>
+              <p class="text-[10px] sm:text-sm text-white/80 mt-1.5 sm:mt-3 max-w-md line-clamp-3">${escapeHtml(currentProduct.desc)}</p>
+              <div class="mt-3 sm:mt-5 flex items-baseline gap-2">
+                <span class="text-2xl sm:text-5xl font-black text-amber-400">$${Number(currentProduct.price).toFixed(2)}</span>
+                <span class="text-[10px] sm:text-xs text-white/60 uppercase font-semibold">USD</span>
+              </div>
+            </div>
+            <div class="col-span-5 bg-black/45 backdrop-blur-md border-l border-white/10 pt-16 pb-12 px-3 sm:px-5 flex flex-col justify-center gap-2">
+              <div class="text-[9px] sm:text-xs font-bold uppercase tracking-wider text-amber-400 mb-1">En horario ahora</div>
+              ${sideList.map(p => `
+                <div class="flex items-center justify-between gap-2 p-1.5 sm:p-2.5 rounded-xl border ${p.id === currentProduct.id ? 'bg-amber-500/20 border-amber-400/50' : 'bg-white/5 border-white/5'}">
+                  <div class="min-w-0">
+                    <div class="text-[10px] sm:text-sm font-bold text-white truncate">${escapeHtml(p.name)}</div>
+                    <div class="text-[8px] sm:text-[10px] text-white/60 truncate">${escapeHtml(getCategory(p.category).label)}</div>
+                  </div>
+                  <div class="text-[10px] sm:text-sm font-black text-amber-400 shrink-0">$${Number(p.price).toFixed(2)}</div>
+                </div>
+              `).join('')}
+            </div>
+          </div>
+        `;
+      } else {
+        // Default: Showcase (Escaparate Full)
+        bodyHtml = `
+          <div class="w-full h-full bg-gradient-to-br ${cat.gradient} relative flex items-center justify-between px-6 sm:px-12 pt-14 pb-10 tv-animate-in">
+            <!-- Soft background glow -->
+            <div class="absolute right-[-6%] top-[10%] w-[55%] h-[85%] rounded-full blur-3xl opacity-35" style="background:${accent}"></div>
+
+            <div class="relative z-10 w-[56%] flex flex-col items-start">
+              <div class="flex items-center gap-2 mb-2 sm:mb-4">
+                ${currentProduct.badge ? `<span class="px-2.5 py-0.5 sm:py-1 rounded-full bg-amber-400 text-slate-950 text-[9px] sm:text-xs font-black uppercase tracking-wider shadow-lg">${escapeHtml(currentProduct.badge)}</span>` : ''}
+                <span class="hidden sm:inline-block text-xs font-semibold text-white/75 uppercase tracking-wider">${escapeHtml(cat.label)}</span>
+              </div>
+              <h2 class="text-lg sm:text-4xl xl:text-5xl font-black text-white leading-[1.08] tracking-tight">${escapeHtml(currentProduct.name)}</h2>
+              <p class="text-[10px] sm:text-base text-white/80 mt-2 sm:mt-4 max-w-lg line-clamp-3 leading-relaxed">${escapeHtml(currentProduct.desc)}</p>
+              <div class="mt-3 sm:mt-6 flex items-baseline gap-2.5">
+                <span class="text-2xl sm:text-5xl xl:text-6xl font-black text-amber-400 drop-shadow">$${Number(currentProduct.price).toFixed(2)}</span>
+                <span class="text-[10px] sm:text-sm font-semibold text-white/60 uppercase">Incl. impuestos</span>
+              </div>
+            </div>
+
+            <div class="relative z-10 w-[40%] aspect-square max-h-[78%] float-art flex items-center justify-center">
+              ${getProductArtwork(currentProduct.art, accent)}
+            </div>
+          </div>
+        `;
+      }
+
+      stage.innerHTML = topBar + bodyHtml + bottomBar;
+      stage.querySelectorAll('[data-tv-act]').forEach(btn => {
+        btn.addEventListener('click', (e) => {
+          e.stopPropagation();
+          const act = btn.dataset.tvAct;
+          if (act === 'prev') stepSlide(-1);
+          if (act === 'next') stepSlide(1);
+          if (act === 'toggle') {
+            state.tvPlaying = !state.tvPlaying;
+            saveState();
+            renderTvStage();
+            renderMobileTab();
+          }
+        });
+      });
+
+      if (window.lucide) lucide.createIcons({ root: stage });
+    }
+
+    // =========================================================================
+    // RENDER: MOBILE APP TABS
+    // =========================================================================
+    function renderTvSelector() {
+      const sel = document.getElementById('active-tv-select');
+      if (!sel) return;
+      sel.innerHTML = state.screens.map(s => `<option value="${s.id}" class="bg-slate-900" ${s.id === state.activeTvId ? 'selected' : ''}>${escapeHtml(s.name)} (${s.code})</option>`).join('');
+    }
+
+    function renderMobileTab() {
+      document.querySelectorAll('.mobile-tab').forEach(btn => {
+        const active = btn.dataset.tab === state.mobileTab;
+        btn.className = `mobile-tab flex flex-col items-center gap-1 py-1.5 rounded-xl text-[10px] font-semibold transition ${
+          active ? 'bg-amber-500/20 text-amber-400' : 'text-slate-400 hover:text-white hover:bg-white/5'
+        }`;
+      });
+
+      const container = document.getElementById('mobile-content');
+      if (!container) return;
+
+      if (state.mobileTab === 'control') renderControlTab(container);
+      else if (state.mobileTab === 'products') renderProductsTab(container);
+      else if (state.mobileTab === 'schedules') renderSchedulesTab(container);
+      else if (state.mobileTab === 'music') renderMusicTab(container);
+      else if (state.mobileTab === 'screens') renderScreensTab(container);
+
+      if (window.lucide) lucide.createIcons({ root: container });
+    }
+
+    // TAB 1: CONTROL REMOTO
+    function renderControlTab(el) {
+      const sch = getActiveSchedule();
+      const items = getScheduledProducts();
+      const curProd = state.pinnedProductId
+        ? state.products.find(p => p.id === state.pinnedProductId)
+        : items[state.currentSlideIndex % Math.max(1, items.length)];
+      const mood = getActiveMood();
+      const screen = getActiveScreen();
+
+      el.innerHTML = `
+        <!-- Now Playing on TV Card -->
+        <div class="rounded-2xl bg-gradient-to-br from-slate-800/90 to-slate-900/90 border border-white/10 p-3.5 space-y-3">
+          <div class="flex items-center justify-between">
+            <span class="text-[10px] font-bold uppercase tracking-wider text-emerald-400 flex items-center gap-1.5">
+              <span class="w-1.5 h-1.5 rounded-full bg-emerald-400 animate-pulse"></span>
+              Proyectando en ${escapeHtml(screen.name)}
+            </span>
+            <span class="text-[10px] font-semibold px-2 py-0.5 rounded-full bg-white/10 text-slate-200">${state.tvPlaying ? 'Rotando' : 'Pausado'}</span>
+          </div>
+
+          <div class="flex items-center gap-3">
+            <div class="w-14 h-14 rounded-xl bg-black/40 border border-white/10 p-1 shrink-0">
+              ${curProd ? getProductArtwork(curProd.art, (sch && sch.accent) || '#f59e0b') : ''}
+            </div>
+            <div class="min-w-0 flex-1">
+              <div class="text-sm font-bold text-white truncate">${curProd ? escapeHtml(curProd.name) : 'Sin producto'}</div>
+              <div class="text-xs text-amber-400 font-bold">${curProd ? `$${Number(curProd.price).toFixed(2)}` : '—'}</div>
+              <div class="text-[11px] text-slate-400 truncate">Horario: ${sch ? escapeHtml(sch.name) : 'Manual'}</div>
+            </div>
+          </div>
+
+          <!-- Remote Playback Buttons -->
+          <div class="grid grid-cols-3 gap-2 pt-1">
+            <button id="rem-prev" type="button" class="py-2 rounded-xl bg-white/5 hover:bg-white/10 border border-white/10 flex items-center justify-center gap-1 text-xs font-semibold text-white transition">
+              <i data-lucide="skip-back" class="w-4 h-4"></i>
+            </button>
+            <button id="rem-play" type="button" class="py-2 rounded-xl ${state.tvPlaying ? 'bg-amber-500 text-slate-950' : 'bg-emerald-500 text-slate-950'} font-bold flex items-center justify-center gap-1.5 text-xs transition shadow-lg">
+              <i data-lucide="${state.tvPlaying ? 'pause' : 'play'}" class="w-4 h-4"></i>
+              <span>${state.tvPlaying ? 'Pausa' : 'Reanudar'}</span>
+            </button>
+            <button id="rem-next" type="button" class="py-2 rounded-xl bg-white/5 hover:bg-white/10 border border-white/10 flex items-center justify-center gap-1 text-xs font-semibold text-white transition">
+              <i data-lucide="skip-forward" class="w-4 h-4"></i>
+            </button>
+          </div>
+          ${state.pinnedProductId ? `<button id="rem-unpin" type="button" class="w-full py-1.5 rounded-lg bg-amber-500/15 border border-amber-500/30 text-[11px] font-semibold text-amber-300 hover:bg-amber-500/25 transition">Quitar fijado y volver al horario automático</button>` : ''}
+        </div>
+
+        <!-- Quick Ambient Music Remote -->
+        <div class="glass rounded-2xl p-3.5 space-y-2.5">
+          <div class="flex items-center justify-between">
+            <div class="flex items-center gap-2">
+              <div class="w-8 h-8 rounded-lg bg-purple-500/20 border border-purple-500/30 flex items-center justify-center text-purple-300">
+                <i data-lucide="music" class="w-4 h-4"></i>
+              </div>
+              <div>
+                <div class="text-xs font-bold text-white">${escapeHtml(mood.name)}</div>
+                <div class="text-[10px] text-slate-400">${state.music.autoSyncSchedule ? 'Sincronizado con horario' : 'Selección manual'}</div>
+              </div>
+            </div>
+            <button id="rem-music-toggle" type="button" class="px-3 py-1.5 rounded-xl text-xs font-bold transition ${state.music.playing ? 'bg-purple-500 text-white' : 'bg-white/10 text-slate-200 hover:bg-white/15'}">
+              ${state.music.playing ? 'Pausar' : 'Reproducir'}
+            </button>
+          </div>
+          <div class="flex items-center gap-2.5">
+            <button id="rem-mute" type="button" class="text-slate-300 hover:text-white">
+              <i data-lucide="${state.music.muted ? 'volume-x' : 'volume-2'}" class="w-4 h-4"></i>
+            </button>
+            <input id="rem-vol" type="range" min="0" max="100" value="${Math.round(state.music.volume * 100)}" class="flex-1 h-1.5 cursor-pointer" aria-label="Volumen de música ambiental" />
+            <span class="text-[11px] font-mono text-slate-300 w-8 text-right">${state.music.muted ? '0%' : Math.round(state.music.volume * 100) + '%'}</span>
+          </div>
+        </div>
+
+        <!-- Quick Pin a Product to TV -->
+        <div class="space-y-2">
+          <div class="flex items-center justify-between">
+            <h3 class="text-xs font-bold uppercase tracking-wider text-slate-400">Proyectar producto ahora</h3>
+            <button id="rem-goto-products" type="button" class="text-[11px] text-amber-400 font-semibold">Ver todos</button>
+          </div>
+          <div class="grid grid-cols-2 gap-2">
+            ${items.slice(0, 4).map(p => {
+              const pinned = state.pinnedProductId === p.id;
+              return `
+                <button data-pin-id="${p.id}" type="button" class="p-2.5 rounded-xl border text-left transition ${pinned ? 'bg-amber-500/20 border-amber-400/50' : 'bg-white/5 border-white/10 hover:bg-white/10'}">
+                  <div class="text-xs font-bold text-white truncate">${escapeHtml(p.name)}</div>
+                  <div class="flex items-center justify-between mt-1">
+                    <span class="text-[11px] font-bold text-amber-400">$${Number(p.price).toFixed(2)}</span>
+                    <span class="text-[9px] text-slate-400">${pinned ? 'En TV' : 'Fijar'}</span>
+                  </div>
+                </button>`;
+            }).join('')}
+          </div>
+        </div>
+      `;
+
+      el.querySelector('#rem-prev').addEventListener('click', () => stepSlide(-1));
+      el.querySelector('#rem-next').addEventListener('click', () => stepSlide(1));
+      el.querySelector('#rem-play').addEventListener('click', () => {
+        state.tvPlaying = !state.tvPlaying;
+        saveState();
+        renderTvStage();
+        renderMobileTab();
+      });
+      const unpin = el.querySelector('#rem-unpin');
+      if (unpin) unpin.addEventListener('click', () => {
+        state.pinnedProductId = null;
+        showToast('Volviendo al horario automático');
+        renderTvStage();
+        renderMobileTab();
+      });
+      el.querySelector('#rem-music-toggle').addEventListener('click', () => {
+        state.music.playing = !state.music.playing;
+        audioEngine.sync();
+        updateHeaderAudio();
+        renderTvStage();
+        renderMobileTab();
+      });
+      el.querySelector('#rem-mute').addEventListener('click', () => {
+        state.music.muted = !state.music.muted;
+        audioEngine.setVolume(state.music.volume, state.music.muted);
+        updateHeaderAudio();
+        renderTvStage();
+        renderMobileTab();
+      });
+      el.querySelector('#rem-vol').addEventListener('input', (e) => {
+        state.music.volume = Number(e.target.value) / 100;
+        if (state.music.muted && state.music.volume > 0) state.music.muted = false;
+        audioEngine.setVolume(state.music.volume, state.music.muted);
+        updateHeaderAudio();
+        saveState();
+      });
+      el.querySelector('#rem-goto-products').addEventListener('click', () => {
+        state.mobileTab = 'products';
+        renderMobileTab();
+      });
+      el.querySelectorAll('[data-pin-id]').forEach(btn => {
+        btn.addEventListener('click', () => {
+          const id = btn.dataset.pinId;
+          state.pinnedProductId = state.pinnedProductId === id ? null : id;
+          showToast(state.pinnedProductId ? 'Producto fijado en la TV' : 'Rotación automática reanudada');
+          renderTvStage();
+          renderMobileTab();
+        });
+      });
+    }
+
+    // TAB 2: PRODUCTOS
+    function renderProductsTab(el) {
+      el.innerHTML = `
+        <div class="flex items-center justify-between gap-2">
+          <div>
+            <h2 class="text-sm font-bold text-white">Catálogo de Productos</h2>
+            <p class="text-[11px] text-slate-400">${state.products.length} productos registrados</p>
+          </div>
+          <button id="btn-add-product" type="button" class="px-3 py-1.5 rounded-xl bg-amber-500 hover:bg-amber-400 text-slate-950 text-xs font-bold flex items-center gap-1 transition">
+            <i data-lucide="plus" class="w-3.5 h-3.5"></i>
+            <span>Nuevo</span>
+          </button>
+        </div>
+
+        <div class="space-y-2.5">
+          ${state.products.map(p => {
+            const cat = getCategory(p.category);
+            return `
+              <div class="glass rounded-2xl p-3 flex items-center gap-3 ${p.active ? '' : 'opacity-55'}">
+                <div class="w-12 h-12 rounded-xl bg-black/40 border border-white/10 p-1 shrink-0">
+                  ${getProductArtwork(p.art, cat.color)}
+                </div>
+                <div class="min-w-0 flex-1">
+                  <div class="flex items-center gap-1.5">
+                    <span class="text-xs font-bold text-white truncate">${escapeHtml(p.name)}</span>
+                  </div>
+                  <div class="flex items-center gap-2 mt-0.5">
+                    <span class="text-xs font-black text-amber-400">$${Number(p.price).toFixed(2)}</span>
+                    <span class="text-[10px] text-slate-400 truncate">${escapeHtml(cat.label)}</span>
+                  </div>
+                </div>
+                <div class="flex items-center gap-1 shrink-0">
+                  <button data-prod-pin="${p.id}" type="button" class="p-1.5 rounded-lg bg-white/5 hover:bg-amber-500/20 text-slate-300 hover:text-amber-400" title="Proyectar en TV">
+                    <i data-lucide="tv" class="w-3.5 h-3.5"></i>
+                  </button>
+                  <button data-prod-edit="${p.id}" type="button" class="p-1.5 rounded-lg bg-white/5 hover:bg-white/15 text-slate-300" title="Editar">
+                    <i data-lucide="pencil" class="w-3.5 h-3.5"></i>
+                  </button>
+                  <button data-prod-toggle="${p.id}" type="button" class="p-1.5 rounded-lg ${p.active ? 'bg-emerald-500/15 text-emerald-400' : 'bg-white/5 text-slate-500'}" title="${p.active ? 'Desactivar' : 'Activar'}">
+                    <i data-lucide="${p.active ? 'eye' : 'eye-off'}" class="w-3.5 h-3.5"></i>
+                  </button>
+                </div>
+              </div>`;
+          }).join('')}
+        </div>
+      `;
+
+      el.querySelector('#btn-add-product').addEventListener('click', () => openProductModal(null));
+      el.querySelectorAll('[data-prod-pin]').forEach(b => b.addEventListener('click', () => {
+        state.pinnedProductId = b.dataset.prodPin;
+        showToast('Enviado a la pantalla Smart TV');
+        renderTvStage();
+      }));
+      el.querySelectorAll('[data-prod-edit]').forEach(b => b.addEventListener('click', () => {
+        const prod = state.products.find(x => x.id === b.dataset.prodEdit);
+        if (prod) openProductModal(prod);
+      }));
+      el.querySelectorAll('[data-prod-toggle]').forEach(b => b.addEventListener('click', () => {
+        const prod = state.products.find(x => x.id === b.dataset.prodToggle);
+        if (!prod) return;
+        prod.active = !prod.active;
+        saveState();
+        renderProductsTab(el);
+        if (window.lucide) lucide.createIcons({ root: el });
+        renderTvStage();
+      }));
+    }
+
+    // TAB 3: HORARIOS
+    function renderSchedulesTab(el) {
+      const curSch = getActiveSchedule();
+      el.innerHTML = `
+        <div class="flex items-center justify-between gap-2">
+          <div>
+            <h2 class="text-sm font-bold text-white">Horarios de Proyección</h2>
+            <p class="text-[11px] text-slate-400">Automatiza qué se muestra y qué suena</p>
+          </div>
+          <button id="btn-add-schedule" type="button" class="px-3 py-1.5 rounded-xl bg-amber-500 hover:bg-amber-400 text-slate-950 text-xs font-bold flex items-center gap-1 transition">
+            <i data-lucide="plus" class="w-3.5 h-3.5"></i>
+            <span>Nuevo</span>
+          </button>
+        </div>
+
+        <!-- 24h mini timeline -->
+        <div class="glass rounded-xl p-2.5 space-y-1.5">
+          <div class="flex items-center justify-between text-[10px] text-slate-400 font-mono">
+            <span>00:00</span><span>06:00</span><span>12:00</span><span>18:00</span><span>24:00</span>
+          </div>
+          <div class="relative h-3 rounded-full bg-slate-900 overflow-hidden">
+            ${state.schedules.filter(s => s.active).map(s => {
+              const left = (minutesFromHHMM(s.start) / 1440) * 100;
+              const width = Math.max(4, ((minutesFromHHMM(s.end) - minutesFromHHMM(s.start)) / 1440) * 100);
+              return `<div class="absolute top-0 bottom-0 opacity-85" style="left:${left}%;width:${width}%;background:${s.accent}" title="${escapeHtml(s.name)}"></div>`;
+            }).join('')}
+            <div class="absolute top-0 bottom-0 w-0.5 bg-white shadow" style="left:${(getCurrentMinutes() / 1440) * 100}%"></div>
+          </div>
+        </div>
+
+        <div class="space-y-2.5">
+          ${state.schedules.map(s => {
+            const isNow = curSch && curSch.id === s.id;
+            const mood = MUSIC_MOODS.find(m => m.id === s.moodId) || MUSIC_MOODS[0];
+            return `
+              <div class="rounded-2xl p-3 border ${isNow ? 'bg-amber-500/10 border-amber-400/50' : 'bg-white/[0.04] border-white/10'} ${s.active ? '' : 'opacity-50'}">
+                <div class="flex items-start justify-between gap-2">
+                  <div class="min-w-0">
+                    <div class="flex items-center gap-1.5">
+                      <span class="w-2.5 h-2.5 rounded-full shrink-0" style="background:${s.accent}"></span>
+                      <span class="text-xs font-bold text-white truncate">${escapeHtml(s.name)}</span>
+                      ${isNow ? `<span class="text-[9px] font-bold uppercase px-1.5 py-0.5 rounded bg-amber-500 text-slate-950">Activo</span>` : ''}
+                    </div>
+                    <div class="text-[11px] font-mono text-slate-300 mt-1">${s.start} – ${s.end} • ${s.durationSec}s/producto</div>
+                    <div class="text-[10px] text-slate-400 mt-1">Música: <span class="text-purple-300 font-medium">${escapeHtml(mood.name)}</span></div>
+                  </div>
+                  <div class="flex items-center gap-1 shrink-0">
+                    <button data-sch-edit="${s.id}" type="button" class="p-1.5 rounded-lg bg-white/5 hover:bg-white/15 text-slate-300" title="Editar horario">
+                      <i data-lucide="pencil" class="w-3.5 h-3.5"></i>
+                    </button>
+                    <button data-sch-toggle="${s.id}" type="button" class="p-1.5 rounded-lg ${s.active ? 'bg-emerald-500/15 text-emerald-400' : 'bg-white/5 text-slate-500'}" title="Activar/Desactivar">
+                      <i data-lucide="${s.active ? 'check' : 'power'}" class="w-3.5 h-3.5"></i>
+                    </button>
+                  </div>
+                </div>
+              </div>`;
+          }).join('')}
+        </div>
+      `;
+
+      el.querySelector('#btn-add-schedule').addEventListener('click', () => openScheduleModal(null));
+      el.querySelectorAll('[data-sch-edit]').forEach(b => b.addEventListener('click', () => {
+        const s = state.schedules.find(x => x.id === b.dataset.schEdit);
+        if (s) openScheduleModal(s);
+      }));
+      el.querySelectorAll('[data-sch-toggle]').forEach(b => b.addEventListener('click', () => {
+        const s = state.schedules.find(x => x.id === b.dataset.schToggle);
+        if (!s) return;
+        s.active = !s.active;
+        saveState();
+        checkAutoMoodSync();
+        renderMobileTab();
+        renderTvStage();
+      }));
+    }
+
+    // TAB 4: MÚSICA AMBIENTAL
+    function renderMusicTab(el) {
+      const mood = getActiveMood();
+      el.innerHTML = `
+        <div class="rounded-2xl bg-gradient-to-br from-purple-900/50 via-slate-900 to-slate-950 border border-purple-500/30 p-4 space-y-3 text-center">
+          <div class="mx-auto w-14 h-14 rounded-2xl bg-purple-500/20 border border-purple-400/30 flex items-center justify-center">
+            <div class="flex items-end gap-1 h-7 ${state.music.playing && !state.music.muted ? 'eq-playing' : ''}">
+              <span class="w-1.5 h-2 bg-purple-300 rounded-full"></span>
+              <span class="w-1.5 h-5 bg-amber-300 rounded-full"></span>
+              <span class="w-1.5 h-3 bg-purple-300 rounded-full"></span>
+              <span class="w-1.5 h-4 bg-pink-300 rounded-full"></span>
+            </div>
+          </div>
+          <div>
+            <div class="text-sm font-extrabold text-white">${escapeHtml(mood.name)}</div>
+            <div class="text-[11px] text-slate-300">${escapeHtml(mood.desc)}</div>
+          </div>
+          <div class="flex items-center justify-center gap-2">
+            <button id="mus-play-btn" type="button" class="px-5 py-2 rounded-xl bg-amber-500 hover:bg-amber-400 text-slate-950 font-bold text-xs flex items-center gap-1.5 transition shadow-lg">
+              <i data-lucide="${state.music.playing ? 'pause' : 'play'}" class="w-4 h-4"></i>
+              <span>${state.music.playing ? 'Pausar música' : 'Reproducir ahora'}</span>
+            </button>
+          </div>
+          <div class="flex items-center gap-2 pt-1">
+            <button id="mus-mute-btn" type="button" class="text-slate-300 hover:text-white">
+              <i data-lucide="${state.music.muted ? 'volume-x' : 'volume-2'}" class="w-4 h-4"></i>
+            </button>
+            <input id="mus-vol-slider" type="range" min="0" max="100" value="${Math.round(state.music.volume * 100)}" class="flex-1 h-1.5 cursor-pointer" />
+            <span class="text-[11px] font-mono text-slate-300 w-8">${Math.round(state.music.volume * 100)}%</span>
+          </div>
+        </div>
+
+        <label class="glass rounded-xl px-3.5 py-2.5 flex items-center justify-between gap-2 cursor-pointer">
+          <div>
+            <div class="text-xs font-semibold text-white">Cambiar música según horario</div>
+            <div class="text-[10px] text-slate-400">Usa el ambiente configurado en cada franja</div>
+          </div>
+          <input id="mus-auto-sync" type="checkbox" ${state.music.autoSyncSchedule ? 'checked' : ''} class="w-4 h-4 accent-amber-500 cursor-pointer" />
+        </label>
+
+        <div class="space-y-2">
+          <h3 class="text-xs font-bold uppercase tracking-wider text-slate-400">Estilos ambientales (Audio real)</h3>
+          ${MUSIC_MOODS.map(m => {
+            const active = mood.id === m.id;
+            return `
+              <button data-mood-id="${m.id}" type="button" class="w-full p-3 rounded-xl border text-left flex items-center justify-between transition ${active ? 'bg-purple-500/20 border-purple-400/50' : 'bg-white/5 border-white/10 hover:bg-white/10'}">
+                <div>
+                  <div class="text-xs font-bold text-white">${escapeHtml(m.name)}</div>
+                  <div class="text-[10px] text-slate-400">${escapeHtml(m.desc)} • ${m.bpm} BPM</div>
+                </div>
+                <span class="text-[10px] font-bold ${active ? 'text-purple-300' : 'text-slate-500'}">${active ? 'Activo' : 'Elegir'}</span>
+              </button>`;
+          }).join('')}
+        </div>
+      `;
+
+      el.querySelector('#mus-play-btn').addEventListener('click', () => {
+        state.music.playing = !state.music.playing;
+        audioEngine.sync();
+        updateHeaderAudio();
+        renderMusicTab(el);
+        if (window.lucide) lucide.createIcons({ root: el });
+        renderTvStage();
+      });
+      el.querySelector('#mus-mute-btn').addEventListener('click', () => {
+        state.music.muted = !state.music.muted;
+        audioEngine.setVolume(state.music.volume, state.music.muted);
+        updateHeaderAudio();
+        renderMusicTab(el);
+        if (window.lucide) lucide.createIcons({ root: el });
+        renderTvStage();
+      });
+      el.querySelector('#mus-vol-slider').addEventListener('input', (e) => {
+        state.music.volume = Number(e.target.value) / 100;
+        if (state.music.muted && state.music.volume > 0) state.music.muted = false;
+        audioEngine.setVolume(state.music.volume, state.music.muted);
+        updateHeaderAudio();
+        saveState();
+      });
+      el.querySelector('#mus-auto-sync').addEventListener('change', (e) => {
+        state.music.autoSyncSchedule = e.target.checked;
+        saveState();
+        checkAutoMoodSync();
+        renderMusicTab(el);
+        if (window.lucide) lucide.createIcons({ root: el });
+        renderTvStage();
+      });
+      el.querySelectorAll('[data-mood-id]').forEach(btn => {
+        btn.addEventListener('click', () => {
+          state.music.autoSyncSchedule = false;
+          state.music.moodId = btn.dataset.moodId;
+          state.music.playing = true;
+          saveState();
+          audioEngine.start();
+          updateHeaderAudio();
+          showToast(`Ambiente: ${getActiveMood().name}`, 'music');
+          renderMusicTab(el);
+          if (window.lucide) lucide.createIcons({ root: el });
+          renderTvStage();
+        });
+      });
+    }
+
+    // TAB 5: PANTALLAS SMART TV
+    function renderScreensTab(el) {
+      el.innerHTML = `
+        <div class="flex items-center justify-between gap-2">
+          <div>
+            <h2 class="text-sm font-bold text-white">Pantallas Smart TV</h2>
+            <p class="text-[11px] text-slate-400">Emparejadas mediante código de 6 dígitos</p>
+          </div>
+          <button id="btn-add-screen" type="button" class="px-3 py-1.5 rounded-xl bg-amber-500 hover:bg-amber-400 text-slate-950 text-xs font-bold flex items-center gap-1 transition">
+            <i data-lucide="plus" class="w-3.5 h-3.5"></i>
+            <span>Vincular</span>
+          </button>
+        </div>
+
+        <div class="space-y-2.5">
+          ${state.screens.map(s => {
+            const isSel = s.id === state.activeTvId;
+            return `
+              <div class="rounded-2xl p-3 border ${isSel ? 'bg-amber-500/10 border-amber-400/50' : 'bg-white/[0.04] border-white/10'} space-y-2">
+                <div class="flex items-center justify-between gap-2">
+                  <div class="flex items-center gap-2 min-w-0">
+                    <span class="w-2 h-2 rounded-full bg-emerald-400 shrink-0"></span>
+                    <span class="text-xs font-bold text-white truncate">${escapeHtml(s.name)}</span>
+                  </div>
+                  <span class="font-mono text-[10px] px-1.5 py-0.5 rounded bg-black/40 text-slate-300 border border-white/10">${escapeHtml(s.code)}</span>
+                </div>
+                <div class="flex items-center justify-between gap-2">
+                  <select data-scr-layout="${s.id}" class="bg-slate-900 border border-white/10 rounded-lg px-2 py-1 text-[11px] text-white focus:outline-none">
+                    ${LAYOUTS.map(l => `<option value="${l.id}" ${s.layout === l.id ? 'selected' : ''}>${l.label}</option>`).join('')}
+                  </select>
+                  <button data-scr-select="${s.id}" type="button" class="px-2.5 py-1 rounded-lg text-[11px] font-bold transition ${isSel ? 'bg-amber-500 text-slate-950' : 'bg-white/10 text-white hover:bg-white/20'}">
+                    ${isSel ? 'Controlando' : 'Seleccionar'}
+                  </button>
+                </div>
+              </div>`;
+          }).join('')}
+        </div>
+
+        <div class="glass rounded-2xl p-3 text-[11px] text-slate-300 space-y-1">
+          <div class="font-bold text-white flex items-center gap-1.5"><i data-lucide="info" class="w-3.5 h-3.5 text-amber-400"></i>Cómo conectar una TV real</div>
+          <p class="text-slate-400 leading-relaxed">Instala la app CartaTV en tu Android TV, Google TV o Samsung/LG Tizen. Al abrirla verás un código de 6 dígitos para vincularla desde este celular.</p>
+        </div>
+      `;
+
+      el.querySelector('#btn-add-screen').addEventListener('click', openScreenModal);
+      el.querySelectorAll('[data-scr-select]').forEach(b => b.addEventListener('click', () => {
+        state.activeTvId = b.dataset.scrSelect;
+        saveState();
+        renderTvSelector();
+        renderScreensTab(el);
+        if (window.lucide) lucide.createIcons({ root: el });
+        renderTvStage();
+        showToast('Controlando ' + getActiveScreen().name);
+      }));
+      el.querySelectorAll('[data-scr-layout]').forEach(sel => sel.addEventListener('change', (e) => {
+        const sc = state.screens.find(x => x.id === sel.dataset.scrLayout);
+        if (!sc) return;
+        sc.layout = e.target.value;
+        saveState();
+        renderTvStage();
+      }));
+    }
+
+    // =========================================================================
+    // MODALS (In-page, zero native alert/confirm/prompt)
+    // =========================================================================
+    function openModal(html, onReady) {
+      const root = document.getElementById('modal-root');
+      const card = document.getElementById('modal-card');
+      card.innerHTML = html;
+      root.classList.remove('hidden');
+      if (window.lucide) lucide.createIcons({ root: card });
+      if (onReady) onReady(card);
+    }
+
+    function closeModal() {
+      document.getElementById('modal-root').classList.add('hidden');
+    }
+
+    function openBusinessModal() {
+      openModal(`
+        <div class="px-5 py-4 border-b border-white/10 flex items-center justify-between">
+          <h3 class="text-sm font-bold text-white">Datos del Negocio</h3>
+          <button id="m-close" type="button" class="text-slate-400 hover:text-white"><i data-lucide="x" class="w-4 h-4"></i></button>
+        </div>
+        <form id="m-form" class="p-5 space-y-3">
+          <div>
+            <label class="block text-xs font-semibold text-slate-300 mb-1">Nombre del restaurante o negocio</label>
+            <input name="name" required value="${escapeHtml(state.businessName)}" class="w-full px-3 py-2 rounded-xl bg-slate-900 border border-white/15 text-sm text-white focus:outline-none focus:border-amber-400" />
+          </div>
+          <div>
+            <label class="block text-xs font-semibold text-slate-300 mb-1">Eslogan o ubicación</label>
+            <input name="tagline" value="${escapeHtml(state.businessTagline)}" class="w-full px-3 py-2 rounded-xl bg-slate-900 border border-white/15 text-sm text-white focus:outline-none focus:border-amber-400" />
+          </div>
+          <div class="pt-2 flex justify-end gap-2">
+            <button id="m-cancel" type="button" class="px-4 py-2 rounded-xl bg-white/5 hover:bg-white/10 text-xs font-semibold text-slate-200">Cancelar</button>
+            <button type="submit" class="px-4 py-2 rounded-xl bg-amber-500 hover:bg-amber-400 text-xs font-bold text-slate-950">Guardar</button>
+          </div>
+        </form>
+      `, (card) => {
+        card.querySelector('#m-close').onclick = closeModal;
+        card.querySelector('#m-cancel').onclick = closeModal;
+        card.querySelector('#m-form').onsubmit = (e) => {
+          e.preventDefault();
+          const fd = new FormData(e.target);
+          state.businessName = (fd.get('name') || '').toString().trim() || 'Mi Negocio';
+          state.businessTagline = (fd.get('tagline') || '').toString().trim();
+          saveState();
+          closeModal();
+          renderLayoutMode();
+          renderTvStage();
+          showToast('Datos actualizados en la TV');
+        };
+      });
+    }
+
+    function openProductModal(prod) {
+      const isEdit = !!prod;
+      const p = prod || { name: '', category: 'almuerzo', price: 8.5, badge: '', desc: '', art: 'burger', active: true };
+      const arts = ['coffee', 'avocado', 'burger', 'bowl', 'cocktail', 'tapas', 'pizza', 'salmon', 'dessert'];
+
+      openModal(`
+        <div class="px-5 py-4 border-b border-white/10 flex items-center justify-between">
+          <h3 class="text-sm font-bold text-white">${isEdit ? 'Editar Producto' : 'Nuevo Producto'}</h3>
+          <button id="m-close" type="button" class="text-slate-400 hover:text-white"><i data-lucide="x" class="w-4 h-4"></i></button>
+        </div>
+        <form id="m-form" class="p-5 space-y-3 overflow-y-auto">
+          <div>
+            <label class="block text-xs font-semibold text-slate-300 mb-1">Nombre</label>
+            <input name="name" required value="${escapeHtml(p.name)}" placeholder="Ej. Limonada de Hierbabuena" class="w-full px-3 py-2 rounded-xl bg-slate-900 border border-white/15 text-sm text-white focus:outline-none focus:border-amber-400" />
+          </div>
+          <div class="grid grid-cols-2 gap-3">
+            <div>
+              <label class="block text-xs font-semibold text-slate-300 mb-1">Precio (USD)</label>
+              <input name="price" type="number" step="0.01" min="0" required value="${p.price}" class="w-full px-3 py-2 rounded-xl bg-slate-900 border border-white/15 text-sm text-white focus:outline-none focus:border-amber-400" />
+            </div>
+            <div>
+              <label class="block text-xs font-semibold text-slate-300 mb-1">Categoría</label>
+              <select name="category" class="w-full px-3 py-2 rounded-xl bg-slate-900 border border-white/15 text-sm text-white focus:outline-none focus:border-amber-400">
+                ${CATEGORIES.map(c => `<option value="${c.id}" ${p.category === c.id ? 'selected' : ''}>${c.label}</option>`).join('')}
+              </select>
+            </div>
+          </div>
+          <div class="grid grid-cols-2 gap-3">
+            <div>
+              <label class="block text-xs font-semibold text-slate-300 mb-1">Etiqueta promo (opcional)</label>
+              <input name="badge" value="${escapeHtml(p.badge)}" placeholder="Ej. 2x1 / Nuevo" class="w-full px-3 py-2 rounded-xl bg-slate-900 border border-white/15 text-sm text-white focus:outline-none focus:border-amber-400" />
+            </div>
+            <div>
+              <label class="block text-xs font-semibold text-slate-300 mb-1">Ilustración</label>
+              <select name="art" class="w-full px-3 py-2 rounded-xl bg-slate-900 border border-white/15 text-sm text-white focus:outline-none focus:border-amber-400">
+                ${arts.map(a => `<option value="${a}" ${p.art === a ? 'selected' : ''}>${a}</option>`).join('')}
+              </select>
+            </div>
+          </div>
+          <div>
+            <label class="block text-xs font-semibold text-slate-300 mb-1">Descripción para TV</label>
+            <textarea name="desc" rows="2" class="w-full px-3 py-2 rounded-xl bg-slate-900 border border-white/15 text-sm text-white focus:outline-none focus:border-amber-400">${escapeHtml(p.desc)}</textarea>
+          </div>
+          <div class="pt-2 flex items-center justify-between gap-2">
+            ${isEdit ? `<button id="m-del" type="button" class="px-3 py-2 rounded-xl bg-red-500/15 hover:bg-red-500/25 text-xs font-semibold text-red-300">Eliminar</button>` : '<div></div>'}
+            <div class="flex gap-2">
+              <button id="m-cancel" type="button" class="px-4 py-2 rounded-xl bg-white/5 hover:bg-white/10 text-xs font-semibold text-slate-200">Cancelar</button>
+              <button type="submit" class="px-4 py-2 rounded-xl bg-amber-500 hover:bg-amber-400 text-xs font-bold text-slate-950">Guardar</button>
+            </div>
+          </div>
+        </form>
+      `, (card) => {
+        card.querySelector('#m-close').onclick = closeModal;
+        card.querySelector('#m-cancel').onclick = closeModal;
+        const del = card.querySelector('#m-del');
+        if (del) del.onclick = () => {
+          state.products = state.products.filter(x => x.id !== prod.id);
+          if (state.pinnedProductId === prod.id) state.pinnedProductId = null;
+          saveState();
+          closeModal();
+          renderMobileTab();
+          renderTvStage();
+          showToast('Producto eliminado');
+        };
+        card.querySelector('#m-form').onsubmit = (e) => {
+          e.preventDefault();
+          const fd = new FormData(e.target);
+          const data = {
+            id: isEdit ? prod.id : 'p-' + Date.now(),
+            name: (fd.get('name') || '').toString().trim(),
+            price: parseFloat(fd.get('price')) || 0,
+            category: (fd.get('category') || 'almuerzo').toString(),
+            badge: (fd.get('badge') || '').toString().trim(),
+            art: (fd.get('art') || 'burger').toString(),
+            desc: (fd.get('desc') || '').toString().trim(),
+            active: isEdit ? prod.active : true
+          };
+          if (isEdit) {
+            state.products = state.products.map(x => x.id === prod.id ? data : x);
+          } else {
+            state.products.unshift(data);
+          }
+          saveState();
+          closeModal();
+          renderMobileTab();
+          renderTvStage();
+          showToast(isEdit ? 'Producto actualizado' : 'Producto agregado a la TV');
+        };
+      });
+    }
+
+    function openScheduleModal(sch) {
+      const isEdit = !!sch;
+      const s = sch || { name: '', start: '12:00', end: '15:00', categories: ['almuerzo'], moodId: 'lofi', durationSec: 6, active: true, accent: '#f59e0b' };
+
+      openModal(`
+        <div class="px-5 py-4 border-b border-white/10 flex items-center justify-between">
+          <h3 class="text-sm font-bold text-white">${isEdit ? 'Editar Horario' : 'Nuevo Horario'}</h3>
+          <button id="m-close" type="button" class="text-slate-400 hover:text-white"><i data-lucide="x" class="w-4 h-4"></i></button>
+        </div>
+        <form id="m-form" class="p-5 space-y-3 overflow-y-auto">
+          <div>
+            <label class="block text-xs font-semibold text-slate-300 mb-1">Nombre de la franja</label>
+            <input name="name" required value="${escapeHtml(s.name)}" placeholder="Ej. Tarde de Café" class="w-full px-3 py-2 rounded-xl bg-slate-900 border border-white/15 text-sm text-white focus:outline-none focus:border-amber-400" />
+          </div>
+          <div class="grid grid-cols-2 gap-3">
+            <div>
+              <label class="block text-xs font-semibold text-slate-300 mb-1">Inicio</label>
+              <input name="start" type="time" required value="${s.start}" class="w-full px-3 py-2 rounded-xl bg-slate-900 border border-white/15 text-sm text-white focus:outline-none focus:border-amber-400" />
+            </div>
+            <div>
+              <label class="block text-xs font-semibold text-slate-300 mb-1">Fin</label>
+              <input name="end" type="time" required value="${s.end}" class="w-full px-3 py-2 rounded-xl bg-slate-900 border border-white/15 text-sm text-white focus:outline-none focus:border-amber-400" />
+            </div>
+          </div>
+          <div>
+            <label class="block text-xs font-semibold text-slate-300 mb-1">Categorías a proyectar</label>
+            <div class="grid grid-cols-2 gap-1.5">
+              ${CATEGORIES.map(c => `
+                <label class="flex items-center gap-2 px-2.5 py-1.5 rounded-lg bg-white/5 border border-white/10 text-xs text-slate-200 cursor-pointer">
+                  <input type="checkbox" name="cats" value="${c.id}" ${s.categories.includes(c.id) ? 'checked' : ''} class="accent-amber-500" />
+                  <span>${c.label}</span>
+                </label>`).join('')}
+            </div>
+          </div>
+          <div class="grid grid-cols-2 gap-3">
+            <div>
+              <label class="block text-xs font-semibold text-slate-300 mb-1">Música ambiental</label>
+              <select name="moodId" class="w-full px-3 py-2 rounded-xl bg-slate-900 border border-white/15 text-sm text-white focus:outline-none focus:border-amber-400">
+                ${MUSIC_MOODS.map(m => `<option value="${m.id}" ${s.moodId === m.id ? 'selected' : ''}>${m.name}</option>`).join('')}
+              </select>
+            </div>
+            <div>
+              <label class="block text-xs font-semibold text-slate-300 mb-1">Segundos por slide</label>
+              <input name="durationSec" type="number" min="3" max="60" value="${s.durationSec}" class="w-full px-3 py-2 rounded-xl bg-slate-900 border border-white/15 text-sm text-white focus:outline-none focus:border-amber-400" />
+            </div>
+          </div>
+          <div class="pt-2 flex items-center justify-between gap-2">
+            ${isEdit ? `<button id="m-del" type="button" class="px-3 py-2 rounded-xl bg-red-500/15 hover:bg-red-500/25 text-xs font-semibold text-red-300">Eliminar</button>` : '<div></div>'}
+            <div class="flex gap-2">
+              <button id="m-cancel" type="button" class="px-4 py-2 rounded-xl bg-white/5 hover:bg-white/10 text-xs font-semibold text-slate-200">Cancelar</button>
+              <button type="submit" class="px-4 py-2 rounded-xl bg-amber-500 hover:bg-amber-400 text-xs font-bold text-slate-950">Guardar</button>
+            </div>
+          </div>
+        </form>
+      `, (card) => {
+        card.querySelector('#m-close').onclick = closeModal;
+        card.querySelector('#m-cancel').onclick = closeModal;
+        const del = card.querySelector('#m-del');
+        if (del) del.onclick = () => {
+          state.schedules = state.schedules.filter(x => x.id !== sch.id);
+          saveState();
+          closeModal();
+          renderMobileTab();
+          renderTvStage();
+          showToast('Horario eliminado');
+        };
+        card.querySelector('#m-form').onsubmit = (e) => {
+          e.preventDefault();
+          const fd = new FormData(e.target);
+          const cats = fd.getAll('cats').map(String);
+          const catObj = getCategory(cats[0] || 'almuerzo');
+          const data = {
+            id: isEdit ? sch.id : 'sch-' + Date.now(),
+            name: (fd.get('name') || '').toString().trim(),
+            start: (fd.get('start') || '08:00').toString(),
+            end: (fd.get('end') || '12:00').toString(),
+            categories: cats.length ? cats : ['almuerzo'],
+            moodId: (fd.get('moodId') || 'lofi').toString(),
+            durationSec: Math.max(3, parseInt(fd.get('durationSec'), 10) || 6),
+            active: isEdit ? sch.active : true,
+            accent: isEdit ? sch.accent : catObj.color
+          };
+          if (isEdit) {
+            state.schedules = state.schedules.map(x => x.id === sch.id ? data : x);
+          } else {
+            state.schedules.push(data);
+          }
+          saveState();
+          checkAutoMoodSync();
+          closeModal();
+          renderMobileTab();
+          renderTvStage();
+          showToast(isEdit ? 'Horario actualizado' : 'Nuevo horario creado');
+        };
+      });
+    }
+
+    function openScreenModal() {
+      const code = `${Math.floor(100 + Math.random() * 899)}-${Math.floor(100 + Math.random() * 899)}`;
+      openModal(`
+        <div class="px-5 py-4 border-b border-white/10 flex items-center justify-between">
+          <h3 class="text-sm font-bold text-white">Vincular Smart TV</h3>
+          <button id="m-close" type="button" class="text-slate-400 hover:text-white"><i data-lucide="x" class="w-4 h-4"></i></button>
+        </div>
+        <form id="m-form" class="p-5 space-y-3">
+          <div>
+            <label class="block text-xs font-semibold text-slate-300 mb-1">Nombre de la pantalla</label>
+            <input name="name" required placeholder="Ej. TV Entrada Principal" class="w-full px-3 py-2 rounded-xl bg-slate-900 border border-white/15 text-sm text-white focus:outline-none focus:border-amber-400" />
+          </div>
+          <div>
+            <label class="block text-xs font-semibold text-slate-300 mb-1">Código mostrado en la TV</label>
+            <input name="code" required value="${code}" class="w-full px-3 py-2 rounded-xl bg-slate-900 border border-white/15 text-sm font-mono text-amber-400 focus:outline-none focus:border-amber-400" />
+          </div>
+          <div>
+            <label class="block text-xs font-semibold text-slate-300 mb-1">Plantilla visual</label>
+            <select name="layout" class="w-full px-3 py-2 rounded-xl bg-slate-900 border border-white/15 text-sm text-white focus:outline-none focus:border-amber-400">
+              ${LAYOUTS.map(l => `<option value="${l.id}">${l.label}</option>`).join('')}
+            </select>
+          </div>
+          <div class="pt-2 flex justify-end gap-2">
+            <button id="m-cancel" type="button" class="px-4 py-2 rounded-xl bg-white/5 hover:bg-white/10 text-xs font-semibold text-slate-200">Cancelar</button>
+            <button type="submit" class="px-4 py-2 rounded-xl bg-amber-500 hover:bg-amber-400 text-xs font-bold text-slate-950">Vincular TV</button>
+          </div>
+        </form>
+      `, (card) => {
+        card.querySelector('#m-close').onclick = closeModal;
+        card.querySelector('#m-cancel').onclick = closeModal;
+        card.querySelector('#m-form').onsubmit = (e) => {
+          e.preventDefault();
+          const fd = new FormData(e.target);
+          const newScr = {
+            id: 'tv-' + Date.now(),
+            name: (fd.get('name') || '').toString().trim(),
+            code: (fd.get('code') || code).toString().trim(),
+            layout: (fd.get('layout') || 'showcase').toString(),
+            active: true,
+            resolution: '4K UHD'
+          };
+          state.screens.push(newScr);
+          state.activeTvId = newScr.id;
+          saveState();
+          closeModal();
+          renderTvSelector();
+          renderMobileTab();
+          renderTvStage();
+          showToast('Pantalla vinculada con éxito');
+        };
+      });
+    }
+
+    // =========================================================================
+    // INIT & EVENT LISTENERS
+    // =========================================================================
+    function bindStaticEvents() {
+      document.getElementById('mode-split').addEventListener('click', () => {
+        state.viewMode = 'split';
+        saveState();
+        renderLayoutMode();
+        renderTvStage();
+      });
+      document.getElementById('mode-mobile').addEventListener('click', () => {
+        state.viewMode = 'mobile';
+        saveState();
+        renderLayoutMode();
+      });
+      document.getElementById('mode-tv').addEventListener('click', () => {
+        state.viewMode = 'tv';
+        saveState();
+        renderLayoutMode();
+        renderTvStage();
+      });
+
+      document.getElementById('header-audio-btn').addEventListener('click', () => {
+        state.music.playing = !state.music.playing;
+        audioEngine.sync();
+        updateHeaderAudio();
+        renderTvStage();
+        renderMobileTab();
+      });
+
+      document.getElementById('active-tv-select').addEventListener('change', (e) => {
+        state.activeTvId = e.target.value;
+        saveState();
+        renderTvStage();
+        renderMobileTab();
+        showToast('Conectado a ' + getActiveScreen().name);
+      });
+
+      document.getElementById('btn-edit-business').addEventListener('click', openBusinessModal);
+
+      document.querySelectorAll('.mobile-tab').forEach(btn => {
+        btn.addEventListener('click', () => {
+          state.mobileTab = btn.dataset.tab;
+          saveState();
+          renderMobileTab();
+        });
+      });
+
+      document.getElementById('btn-tv-layout-cycle').addEventListener('click', () => {
+        const sc = getActiveScreen();
+        const idx = LAYOUTS.findIndex(l => l.id === sc.layout);
+        sc.layout = LAYOUTS[(idx + 1) % LAYOUTS.length].id;
+        saveState();
+        renderTvStage();
+        renderMobileTab();
+        showToast('Diseño TV: ' + LAYOUTS[(idx + 1) % LAYOUTS.length].label);
+      });
+
+      document.getElementById('btn-tv-fullscreen').addEventListener('click', () => {
+        state.viewMode = 'tv';
+        saveState();
+        renderLayoutMode();
+        renderTvStage();
+        const wrap = document.getElementById('tv-screen-wrapper');
+        if (wrap.requestFullscreen) wrap.requestFullscreen().catch(() => {});
+      });
+
+      // Simulated time controls
+      document.getElementById('sim-time-slider').addEventListener('input', (e) => {
+        state.useSimulatedTime = true;
+        state.simulatedMinutes = Number(e.target.value);
+        state.currentSlideIndex = 0;
+        slideProgress = 0;
+        updateClocks();
+        checkAutoMoodSync();
+        renderTvStage();
+        renderMobileTab();
+      });
+
+      document.querySelectorAll('.preset-time-btn').forEach(btn => {
+        btn.addEventListener('click', () => {
+          state.useSimulatedTime = true;
+          state.simulatedMinutes = Number(btn.dataset.presetMin);
+          state.pinnedProductId = null;
+          state.currentSlideIndex = 0;
+          slideProgress = 0;
+          updateClocks();
+          checkAutoMoodSync();
+          renderTvStage();
+          renderMobileTab();
+          const sch = getActiveSchedule();
+          showToast(`Simulando ${formatMinutes(state.simulatedMinutes)}${sch ? ' • ' + sch.name : ''}`, 'clock');
+        });
+      });
+
+      document.getElementById('btn-reset-live-time').addEventListener('click', () => {
+        state.useSimulatedTime = false;
+        state.pinnedProductId = null;
+        updateClocks();
+        checkAutoMoodSync();
+        renderTvStage();
+        renderMobileTab();
+        showToast('Sincronizado con la hora actual');
+      });
+
+      // Modal click outside
+      document.getElementById('modal-root').addEventListener('click', (e) => {
+        if (e.target.id === 'modal-root') closeModal();
+      });
+
+      // Keyboard shortcuts (TV control)
+      document.addEventListener('keydown', (e) => {
+        if (e.target.matches('input, textarea, select')) return;
+        if (e.key === 'ArrowRight') stepSlide(1);
+        if (e.key === 'ArrowLeft') stepSlide(-1);
+        if (e.key === ' ') {
+          e.preventDefault();
+          state.tvPlaying = !state.tvPlaying;
+          renderTvStage();
+          renderMobileTab();
+        }
+        if (e.key.toLowerCase() === 'm') {
+          state.music.muted = !state.music.muted;
+          audioEngine.setVolume(state.music.volume, state.music.muted);
+          updateHeaderAudio();
+          renderTvStage();
+          renderMobileTab();
+        }
+        if (e.key === 'Escape' && !document.getElementById('modal-root').classList.contains('hidden')) {
+          closeModal();
+        }
+      });
+    }
+
+    // Boot
+    renderTvSelector();
+    renderLayoutMode();
+    updateClocks();
+    renderMobileTab();
+    renderTvStage();
+    bindStaticEvents();
+    resetSlideTimer();
+    setInterval(updateClocks, 15000);
+    if (window.lucide) lucide.createIcons();
+  </script>
+
+  <script>
+    if ('serviceWorker' in navigator) {
+      window.addEventListener('load', () => {
+        navigator.serviceWorker.register('./sw.js').catch(() => {});
+      });
+    }
+  </script>
+</body>
+</html>

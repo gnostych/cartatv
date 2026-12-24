@@ -1,0 +1,25 @@
+{
+  "name": "CartaTV — Control Móvil & Smart TV",
+  "short_name": "CartaTV",
+  "description": "Aplicación para proyectar productos en Smart TV con horarios automáticos y música ambiental controlada desde el celular.",
+  "start_url": "./index.html",
+  "display": "standalone",
+  "orientation": "any",
+  "background_color": "#090b10",
+  "theme_color": "#f59e0b",
+  "lang": "es",
+  "icons": [
+    {
+      "src": "./icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any maskable"
+    },
+    {
+      "src": "./icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any maskable"
+    }
+  ]
+}
